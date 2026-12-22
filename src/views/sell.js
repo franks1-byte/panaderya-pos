@@ -7,14 +7,21 @@ import { openBread, openBreads, openPieces } from './breads.js';
 import { payQr } from './payqr.js';
 
 const cart = new Map(); // productId -> pieces
+let tier = 'retail'; // which price this sale uses: 'retail' or 'wholesale'
+
+function emptyCart() {
+  cart.clear();
+  tier = 'retail';
+}
 
 const cartLines = () => {
   const { products } = getState();
   return [...cart].filter(([id]) => products.has(id)).map(([id, qty]) => {
-    const { name, price, cost } = products.get(id);
-    // Name, price and cost are copied into the sale, so changing a price later
-    // does not change old reports.
-    return { productId: id, name, price, cost, qty };
+    const bread = products.get(id);
+    // Name and price are copied into the sale, so changing a price later does
+    // not change old reports.
+    const price = tier === 'wholesale' ? bread.wholesale : bread.price;
+    return { productId: id, name: bread.name, price, qty };
   });
 };
 const cartTotal = () => cartLines().reduce((sum, l) => sum + l.price * l.qty, 0);
@@ -71,13 +78,13 @@ function orderPanel(render) {
     return h('aside.order.none', {}, h('h2', {}, 'Current sale'), h('p.empty', {}, 'Choose a bread to start.'));
   }
   return h('aside.order', {},
-    h('h2', {}, 'Current sale'),
+    h('h2', {}, tier === 'wholesale' ? 'Current sale, wholesale' : 'Current sale'),
     h('ul', {}, lines.map((l) => h('li', {},
       h('span', {}, `${l.qty} × ${l.name}`), h('b', {}, formatPeso(l.price * l.qty))))),
     h('button.primary.charge', { type: 'button', 'data-key': 'charge', onclick: () => openCharge(render) },
       h('span', {}, `Charge ${count} ${count === 1 ? 'piece' : 'pieces'}`),
       h('strong', {}, formatPeso(cartTotal()))),
-    h('button.clear', { type: 'button', onclick: () => { cart.clear(); render(); } }, 'Clear'));
+    h('button.clear', { type: 'button', onclick: () => { emptyCart(); render(); } }, 'Clear'));
 }
 
 function openCharge(render) {
@@ -103,12 +110,15 @@ function openCharge(render) {
       if (next === 0) cart.delete(line.productId);
       else cart.set(line.productId, next);
       render();
-      if (cart.size === 0) dialog.close();
+      if (cart.size === 0) {
+        emptyCart();
+        dialog.close();
+      }
       else drawLines();
     };
     const key = document.activeElement?.dataset?.key;
     lines.replaceChildren(...cartLines().map((line) => h('li', {},
-      h('span', {}, line.name),
+      h('span', {}, line.name, h('small', {}, `${formatPeso(line.price)} each`)),
       h('span.stepper', {},
         h('button', { type: 'button', 'data-key': `less-${line.productId}`, 'aria-label': `One less ${line.name}`, onclick: () => step(line, -1) }, '−'),
         h('b', {}, line.qty),
@@ -144,6 +154,8 @@ function openCharge(render) {
     title: 'Charge',
     action: 'Save sale',
     body: [
+      choice('Price', 'tier', [['retail', 'Retail'], ['wholesale', 'Wholesale']], tier,
+        (e) => { tier = e.target.value; render(); drawLines(); }),
       lines,
       h('p.sum', {}, 'Total', total),
       choice('Paid with', 'method', [['cash', 'Cash'], ['gcash', 'GCash'], ['utang', 'Utang']], method,
@@ -152,7 +164,7 @@ function openCharge(render) {
       change,
     ],
     save: async (values) => {
-      const sale = { lines: cartLines(), method };
+      const sale = { lines: cartLines(), method, tier };
       const due = cartTotal();
       if (method === 'cash') {
         sale.received = values.received.trim() === '' ? due : parsePeso(values.received);
@@ -165,7 +177,7 @@ function openCharge(render) {
       }
       const problem = await record('sale', sale);
       if (problem) return problem;
-      cart.clear();
+      emptyCart();
       render();
       const back = method === 'cash' ? sale.received - due : 0;
       toast(back > 0 ? `Sale saved. Change ${formatPeso(back)}` : 'Sale saved.');

@@ -46,7 +46,7 @@ function replay(events) {
     else if (e.type === 'customer') seen.customer.add(e.customerId);
     else if (e.type === 'sale') {
       const ok = Array.isArray(e.lines) && e.lines.every((l) => seen.product.has(l.productId)
-        && Number.isSafeInteger(l.qty) && Number.isSafeInteger(l.price) && Number.isSafeInteger(l.cost));
+        && Number.isSafeInteger(l.qty) && Number.isSafeInteger(l.price));
       if (!ok || (e.method === 'utang' && !seen.customer.has(e.customerId))) {
         throw new Error('A sale is damaged.');
       }

@@ -35,14 +35,14 @@ test('cannot use more than is left, or void a purchase already used', () => {
   assert.match(validate([flour(), buy, used(3000)], voidOf(buy)), /already used/);
 });
 
-test('buying ingredients is GCash out but does not lower profit', () => {
+test('buying ingredients is GCash out and lowers profit', () => {
   const events = [flour(), bought(1000)];
   const r = summarize(events, new Set(), periodOf('day', new Date(2026, 11, 22)));
-  assert.deepEqual([r.ingredients, r.gcashOut, r.profit], [5200, 5200, 0]);
+  assert.deepEqual([r.ingredients, r.gcashOut, r.profit], [5200, 5200, -5200]);
 });
 
 test('a new bread can start with pieces ready', () => {
-  const bread = make('product', { productId: 'b', name: 'Monay', price: 800, cost: 500, opening: 12 });
+  const bread = make('product', { productId: 'b', name: 'Monay', price: 800, wholesale: 650, opening: 12 });
   assert.equal(validate([], bread), null);
   assert.equal(fold([bread]).products.get('b').stock, 12);
 });

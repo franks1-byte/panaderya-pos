@@ -7,7 +7,7 @@ const stock = (events) => fold(events).products.get('b').stock;
 const balance = (events) => fold(events).customers.get('n').balance;
 
 test('stock goes up when baked, down when sold or spoiled', () => {
-  const events = [buttercup(), baked(20), sale(6), make('spoiled', { productId: 'b', qty: 4, cost: 700 })];
+  const events = [buttercup(), baked(20), sale(6), make('spoiled', { productId: 'b', qty: 4 })];
   assert.equal(stock(events), 10);
 });
 
@@ -73,11 +73,23 @@ test('cannot pay more than is owed', () => {
 });
 
 test('names must be unique, ignoring case', () => {
-  const copy = make('product', { productId: 'x', name: ' buttercup ', price: 100, cost: 50 });
+  const copy = make('product', { productId: 'x', name: ' buttercup ', price: 100, wholesale: 50 });
   assert.match(validate([buttercup()], copy), /already on the list/);
 });
 
 test('changing a price keeps the stock', () => {
-  const change = make('product', { productId: 'b', name: 'Buttercup', price: 1500, cost: 800 });
+  const change = make('product', { productId: 'b', name: 'Buttercup', price: 1500, wholesale: 1300 });
   assert.equal(stock([buttercup(), baked(8), change]), 8);
+});
+
+test('each bread has its own wholesale price, never above the selling price', () => {
+  assert.equal(fold([buttercup()]).products.get('b').wholesale, 1000);
+  const high = make('product', { productId: 'x', name: 'Monay', price: 800, wholesale: 900 });
+  assert.match(validate([], high), /cannot be higher/);
+});
+
+test('breads saved before wholesale existed still have a price to charge', () => {
+  const early = (cost) => fold([make('product', { productId: 'b', name: 'Monay', price: 800, cost })]).products.get('b');
+  assert.equal(early(650).wholesale, 650);
+  assert.equal(early(0).wholesale, 800);
 });

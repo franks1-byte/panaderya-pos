@@ -10,12 +10,12 @@ GCash, **utang** (store credit), unsold bread and daily income.
 
 ## What it does
 
-- **Sell.** Tap breads to build a sale. Stock goes down as you add. Pay by cash (with change), GCash or utang.
+- **Sell.** Tap breads to build a sale. Stock goes down as you add. Charge retail or wholesale prices, paid by cash (with change), GCash or utang.
 - **Utang.** Every customer has a limit, a running balance, the date of each utang and a full history. Part payments are fine.
 - **Breads.** Add baked batches and record unsold or spoiled bread.
 - **Stock.** Ingredients in groups, with how much is left and the price of each.
 - **QR code.** Add your own GCash QR code once. It shows whenever a customer pays a sale or utang by GCash.
-- **Reports.** Profit by day, week and month, cash and GCash in, GCash out, and best sellers.
+- **Reports.** Profit (sales minus ingredients and expenses) by day, week and month, cash and GCash in, GCash out, and best sellers.
 - **Accounts.** Sign in on any phone to open the same bakery.
 - **Backup.** Save all records to a file and restore them later.
 
@@ -36,7 +36,7 @@ tap "Save sale" -> validate(events, sale) -> append_event() in Supabase -> fold(
 | The database refuses an event from a phone that is behind | Two phones could otherwise both sell the last bread. The late phone loads the newer events, checks the sale again, and only then saves it. |
 | Row level security on every row | The key in the app is public, so the database itself makes sure an owner reaches only their own records. |
 | Money is whole centavos | `0.1 + 0.2` is not `0.3` in JavaScript. |
-| Selling and wholesale prices are copied into each sale | Changing a price today does not change last month's profit. |
+| The price is copied into each sale | Changing a price today does not change last month's profit. |
 | No framework, no build step | The whole app is a few small files that a browser runs as they are. |
 
 | File | Job |

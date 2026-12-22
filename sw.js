@@ -1,7 +1,7 @@
 // Keeps a copy of the app on the phone so it opens without internet.
 // Online: always fetch the newest file and refresh the copy.
 // Offline: use the copy. Records are never kept here, only the app itself.
-const CACHE = 'panaderya-v6';
+const CACHE = 'panaderya-v7';
 const FILES = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'fonts/hanken-latin.woff2', 'fonts/hanken-latin-ext.woff2',

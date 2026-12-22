@@ -16,9 +16,6 @@ export const isVoidable = (event) => VOIDABLE.has(event.type);
 export const saleTotal = (sale) =>
   sale.lines.reduce((sum, line) => sum + line.price * line.qty, 0);
 
-export const saleCost = (sale) =>
-  sale.lines.reduce((sum, line) => sum + line.cost * line.qty, 0);
-
 /** The day an utang was taken. Older records use the day they were saved. */
 export const utangDay = (event) => event.utangOn ?? dayOf(new Date(event.at));
 
@@ -55,7 +52,12 @@ export function fold(events) {
         const current = products.get(e.productId) 
           ?? { id: e.productId, stock: e.opening ?? 0, trayFull: e.opening ?? 0 };
         products.set(e.productId, {
-          ...current, name: e.name, price: e.price, cost: e.cost, hidden: Boolean(e.hidden),
+          ...current,
+          name: e.name,
+          price: e.price,
+          // Early records kept this under "cost". Without one, wholesale is the usual price.
+          wholesale: (e.wholesale ?? e.cost) || e.price,
+          hidden: Boolean(e.hidden),
         });
         break;
       }
@@ -123,7 +125,8 @@ export function validate(events, event) {
     case 'product': {
       if (!event.name.trim()) return 'Enter the name of the bread.';
       if (!isAmount(event.price) || event.price === 0) return 'Enter a selling price above zero.';
-      if (!isAmount(event.cost)) return 'Enter the wholesale price for one piece.';
+      if (!isCount(event.wholesale)) return 'Enter a wholesale price above zero.';
+      if (event.wholesale > event.price) return 'The wholesale price cannot be higher than the selling price.';
       if (!isAmount(event.opening ?? 0)) return 'Enter the pieces ready as a whole number.';
       const taken = [...products.values()].some(
         (p) => p.id !== event.productId && sameName(p.name, event.name));

@@ -31,6 +31,8 @@ export function reportsView(render) {
   const step = (by) => () => { date = shiftPeriod(kind, date, by); render(); };
   const line = (label, amount, tag = 'div') => h(tag, {}, h('dt', {}, label), h('dd', {}, formatPeso(amount)));
 
+  const pieces = (label, qty) => h('div', {}, h('dt', {}, label), h('dd', {}, `${qty.toLocaleString('en-PH')} pcs`));
+
   return h('div.page', {},
     h('header.top', {}, h('h1', {}, 'Reports')),
     choice('Show', 'kind', [['day', 'Day'], ['week', 'Week'], ['month', 'Month']], kind, (e) => {
@@ -48,20 +50,21 @@ export function reportsView(render) {
       chart(events, voided, period)),
     h('div.figures', {},
       h('section.card', {}, h('h3', {}, 'Income'), h('dl', {},
-        line('Sales', sum.sales),
-        line('Wholesale cost', -sum.cost),
-        line('Unsold or spoiled', -sum.spoiled),
+        line('Retail sales', sum.sales - sum.wholesale),
+        line('Wholesale sales', sum.wholesale),
+        line('Ingredients bought', -sum.ingredients),
         line('Expenses', -sum.expenses))),
       h('section.card', {}, h('h3', {}, 'Money in and out'), h('dl', {},
         line('Cash received', sum.cashIn),
         line('GCash received', sum.gcashIn),
-        line('GCash sent', sum.gcashOut),
-        line('Ingredients bought', sum.ingredients))),
+        line('GCash sent', sum.gcashOut))),
       h('section.card', {}, h('h3', {}, 'Utang'), h('dl', {},
         line('Given', sum.utangGiven),
         line('Paid back', sum.utangPaid))),
       sum.best.length > 0 && h('section.card', {}, h('h3', {}, 'Best sellers'), h('dl', {},
-        sum.best.map((b) => h('div', {}, h('dt', {}, b.name), h('dd', {}, `${b.qty.toLocaleString('en-PH')} pcs`)))))),
+        sum.best.map((b) => pieces(b.name, b.qty)))),
+      sum.spoiled > 0 && h('section.card', {}, h('h3', {}, 'Unsold or spoiled'), h('dl', {},
+        pieces('Taken off the trays', sum.spoiled)))),
     h('div.actions.stack', {},
       h('button', { type: 'button', onclick: addExpense }, 'Add expense'),
       h('button', { type: 'button', onclick: addGcashSent }, 'Record GCash sent'),
@@ -119,7 +122,7 @@ function describe(e) {
   switch (e.type) {
     case 'sale': {
       const who = e.method === 'utang' ? `${customers.get(e.customerId).name}, utang` : pays;
-      return [e.lines.map((l) => `${l.qty} ${l.name}`).join(', '), `Sale, ${who}`, formatPeso(saleTotal(e))];
+      return [e.lines.map((l) => `${l.qty} ${l.name}`).join(', '), `${e.tier === 'wholesale' ? 'Wholesale' : 'Sale'}, ${who}`, formatPeso(saleTotal(e))];
     }
     case 'payment': return [customers.get(e.customerId).name, `Utang payment, ${pays}`, formatPeso(e.amount)];
     case 'utang': return [customers.get(e.customerId).name, 'Utang', formatPeso(e.amount)];

@@ -24,11 +24,22 @@ test('a sale at midnight belongs to the new day', () => {
   assert.equal(report(events, 'day', tuesday).sales, 1200);
 });
 
-test('profit is sales minus cost, spoiled bread and expenses', () => {
+test('profit is sales minus ingredients and expenses', () => {
   const events = [buttercup(), baked(20), sale(10),
-    make('spoiled', { productId: 'b', qty: 2, cost: 700 }),
+    make('ingredient', { ingredientId: 'f', name: 'Flour', group: 'Other', unit: 'kg', price: 5000 }),
+    make('bought', { ingredientId: 'f', qty: 1500, price: 5000, method: 'cash' }),
+    make('spoiled', { productId: 'b', qty: 2 }),
     make('expense', { amount: 1000, method: 'cash', note: '' })];
-  assert.equal(report(events, 'day', tuesday).profit, 12000 - 7000 - 1400 - 1000);
+  const r = report(events, 'day', tuesday);
+  assert.equal(r.profit, 12000 - 7500 - 1000);
+  assert.equal(r.spoiled, 2);
+});
+
+test('wholesale sales are counted at the price that was charged', () => {
+  const wholesale = sale(10, { tier: 'wholesale', received: 10000 });
+  wholesale.lines[0].price = 1000;
+  const r = report([buttercup(), baked(20), wholesale, sale(1)], 'day', tuesday);
+  assert.deepEqual([r.sales, r.wholesale], [11200, 10000]);
 });
 
 test('paying utang is money in but not a second sale', () => {
@@ -48,7 +59,7 @@ test('sending GCash is not an expense, but paying a bill with it is both', () =>
 
 test('a price change does not rewrite old reports', () => {
   const before = [buttercup(), baked(20), sale(10)];
-  const after = [...before, make('product', { productId: 'b', name: 'Buttercup', price: 9900, cost: 100 })];
+  const after = [...before, make('product', { productId: 'b', name: 'Buttercup', price: 9900, wholesale: 9000 })];
   assert.deepEqual(report(after, 'day', tuesday), report(before, 'day', tuesday));
 });
 

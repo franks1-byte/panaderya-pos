@@ -1,5 +1,5 @@
 import { costOf } from './quantity.js';
-import { saleCost, saleTotal } from './ledger.js';
+import { saleTotal } from './ledger.js';
 
 /** The start (inclusive) and end (exclusive) of a day, week or month. */
 export function periodOf(kind, date) {
@@ -32,7 +32,7 @@ const within = (event, { start, end }) => {
 /** Adds up everything that happened in a period. Voided records are left out. */
 export function summarize(events, voided, period) {
   const sum = {
-    sales: 0, cost: 0, spoiled: 0, expenses: 0, profit: 0,
+    sales: 0, wholesale: 0, spoiled: 0, expenses: 0, profit: 0,
     cashIn: 0, gcashIn: 0, gcashOut: 0, utangGiven: 0, utangPaid: 0, ingredients: 0,
     best: [],
   };
@@ -43,7 +43,7 @@ export function summarize(events, voided, period) {
     if (e.type === 'sale') {
       const total = saleTotal(e);
       sum.sales += total;
-      sum.cost += saleCost(e);
+      if (e.tier === 'wholesale') sum.wholesale += total;
       if (e.method === 'cash') sum.cashIn += total;
       if (e.method === 'gcash') sum.gcashIn += total;
       if (e.method === 'utang') sum.utangGiven += total;
@@ -53,14 +53,13 @@ export function summarize(events, voided, period) {
       if (e.method === 'gcash') sum.gcashIn += e.amount;
       else sum.cashIn += e.amount;
     } else if (e.type === 'spoiled') {
-      sum.spoiled += e.cost * e.qty;
+      sum.spoiled += e.qty; // pieces: their ingredients are already counted
     } else if (e.type === 'expense') {
       sum.expenses += e.amount;
       if (e.method === 'gcash') sum.gcashOut += e.amount;
     } else if (e.type === 'utang') {
       sum.utangGiven += e.amount;
     } else if (e.type === 'bought') {
-      // Not taken from profit: the wholesale price of each bread covers it.
       const amount = costOf(e.qty, e.price);
       sum.ingredients += amount;
       if (e.method === 'gcash') sum.gcashOut += amount;
@@ -68,7 +67,7 @@ export function summarize(events, voided, period) {
       sum.gcashOut += e.amount; // money moved, not money spent
     }
   }
-  sum.profit = sum.sales - sum.cost - sum.spoiled - sum.expenses;
+  sum.profit = sum.sales - sum.ingredients - sum.expenses;
   sum.best = [...pieces].map(([name, qty]) => ({ name, qty }))
     .sort((a, b) => b.qty - a.qty).slice(0, 5);
   return sum;

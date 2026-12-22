@@ -36,7 +36,10 @@ function openCustomer(id) {
     .reverse();
 
   const what = (e) => {
-    if (e.type === 'sale') return e.lines.map((l) => `${l.qty} ${l.name}`).join(', ');
+    if (e.type === 'sale') {
+      const breads = e.lines.map((l) => `${l.qty} ${l.name}`).join(', ');
+      return e.tier === 'wholesale' ? `${breads} (wholesale)` : breads;
+    }
     if (e.type === 'utang') return e.note || 'Utang';
     return `Paid by ${e.method === 'gcash' ? 'GCash' : 'cash'}`;
   };

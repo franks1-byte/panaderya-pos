@@ -8,7 +8,7 @@ export function openBreads() {
   const sheet = openSheet('Edit breads', h('ul.list', {}, breads.map((p) => h('li', {},
     h('button.row', { type: 'button', onclick: () => { sheet.close(); openPieces(p); } },
       h('span', {}, h('b', {}, p.name),
-        h('small', {}, p.hidden ? 'Not for sale' : `Sells ${formatPeso(p.price)}, wholesale ${formatPeso(p.cost)}`)),
+        h('small', {}, p.hidden ? 'Not for sale' : `Sells ${formatPeso(p.price)}, wholesale ${formatPeso(p.wholesale)}`)),
       h('span.amount', {}, p.stock === 0 ? 'None' : `${p.stock} pcs`))))));
 }
 
@@ -23,20 +23,20 @@ export function openPieces(bread) {
       h('button', {
         type: 'button',
         onclick: async () => {
-          const { id, name, price, cost, hidden } = bread;
-          const problem = await record('product', { productId: id, name, price, cost, hidden: !hidden });
+          const { id, name, price, wholesale, hidden } = bread;
+          const problem = await record('product', { productId: id, name, price, wholesale, hidden: !hidden });
           sheet.close();
           if (problem) toast(problem);
         },
       }, bread.hidden ? 'Sell this again' : 'Stop selling this')));
 }
 
-function countForm(bread, type, title, action, done, extra = {}) {
+function countForm(bread, type, title, action, done) {
   openForm({
     title, action, done,
     body: field('Pieces', { name: 'qty', inputmode: 'numeric' }),
     save: ({ qty }) => record(type, {
-      productId: bread.id, qty: /^\d{1,6}$/.test(qty.trim()) ? Number(qty) : NaN, ...extra,
+      productId: bread.id, qty: /^\d{1,6}$/.test(qty.trim()) ? Number(qty) : NaN,
     }),
   });
 }
@@ -44,7 +44,7 @@ function countForm(bread, type, title, action, done, extra = {}) {
 const bake = (bread) =>
   countForm(bread, 'baked', `Baked ${bread.name}`, 'Add pieces', 'Pieces added.');
 const spoil = (bread) =>
-  countForm(bread, 'spoiled', `Unsold ${bread.name}`, 'Remove pieces', 'Pieces removed.', { cost: bread.cost });
+  countForm(bread, 'spoiled', `Unsold ${bread.name}`, 'Remove pieces', 'Pieces removed.');
 
 export function openBread(bread) {
   openForm({
@@ -54,12 +54,12 @@ export function openBread(bread) {
     body: [
       field('Name', { name: 'name', value: bread?.name }),
       field('Selling price for one piece', { name: 'price', inputmode: 'decimal', value: bread && toInput(bread.price) }),
-      field('Wholesale price for one piece', { name: 'cost', inputmode: 'decimal', value: bread && toInput(bread.cost) }, 'Your profit is the selling price minus this.'),
+      field('Wholesale price for one piece', { name: 'wholesale', inputmode: 'decimal', value: bread && toInput(bread.wholesale) }, 'For customers who buy many to sell again.'),
       !bread && field('Pieces ready to sell now', { name: 'opening', inputmode: 'numeric' }, 'Leave blank if none are baked yet.'),
     ].filter(Boolean),
-    save: ({ name, price, cost, opening }) => record('product', {
+    save: ({ name, price, wholesale, opening }) => record('product', {
       productId: bread?.id ?? crypto.randomUUID(), name: name.trim(),
-      price: parsePeso(price), cost: parsePeso(cost), hidden: bread?.hidden ?? false,
+      price: parsePeso(price), wholesale: parsePeso(wholesale), hidden: bread?.hidden ?? false,
       ...(!bread && { opening: opening.trim() === '' ? 0 : /^\d{1,6}$/.test(opening.trim()) ? Number(opening) : NaN }),
     }),
   });
