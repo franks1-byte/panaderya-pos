@@ -1,0 +1,12 @@
+{
+  "name": "panaderya-pos",
+  "version": "1.0.0",
+  "description": "Offline point of sale for a small Filipino bakery: sales, GCash, utang, stock and income reports.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "start": "python3 -m http.server 8080"
+  },
+  "license": "MIT"
+}

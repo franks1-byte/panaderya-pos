@@ -1,0 +1,67 @@
+// Made-up data so anyone can try the app. No real customers.
+import { fold, validate } from './ledger.js';
+
+const BREADS = [
+  ['Pandesal', 300, 160, 125], ['Buttercup', 1200, 700, 34], ['Spanish bread', 1000, 550, 34],
+  ['Ensaymada', 2500, 1450, 12], ['Monay', 800, 430, 12], ['Cheese bread', 1200, 680, 34],
+  ['Pan de coco', 1000, 540, 12], ['Kababayan', 800, 410, 12],
+];
+const PEOPLE = [['Aling Nena', 50000], ['Mang Tonyo', 30000], ['Joy, tindahan', 100000]];
+
+// A small seeded generator: random-looking, but the same data every time.
+function seeded(seed) {
+  return () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+}
+
+export function sampleEvents(now = new Date(), days = 21) {
+  const random = seeded(7);
+  const pick = (list) => list[Math.floor(random() * list.length)];
+  const events = [];
+  let n = 0;
+  const add = (at, event) => {
+    const full = { id: `sample-${n++}`, at: at.toISOString(), ...event };
+    if (at <= now && validate(events, full) === null) events.push(full);
+  };
+  const time = (ago, hour, minute = 0) =>
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() - ago, hour, minute);
+
+  const start = time(days, 3);
+  BREADS.forEach(([name, price, cost], i) =>
+    add(start, { type: 'product', productId: `bread-${i}`, name, price, cost }));
+  PEOPLE.forEach(([name, limit], i) =>
+    add(start, { type: 'customer', customerId: `person-${i}`, name, limit }));
+
+  for (let ago = days - 1; ago >= 0; ago--) {
+    BREADS.forEach(([, , cost, batch], i) => {
+      const left = fold(events).products.get(`bread-${i}`).stock;
+      if (left > 0) add(time(ago, 3), { type: 'spoiled', productId: `bread-${i}`, qty: left, cost });
+      add(time(ago, 4), { type: 'baked', productId: `bread-${i}`, qty: batch });
+    });
+    const sales = 40 + Math.floor(random() * 14);
+    for (let s = 0; s < sales; s++) {
+      const at = time(ago, 5 + Math.floor((s / sales) * 13), Math.floor(random() * 60));
+      const breads = new Set([pick([0, 0, 1, 2, 5]), Math.floor(random() * BREADS.length)]);
+      const lines = [...breads].map((i) => {
+        const [name, price, cost] = BREADS[i];
+        return { productId: `bread-${i}`, name, price, cost, qty: (i === 0 ? 5 : 1) + Math.floor(random() * 3) };
+      });
+      const total = lines.reduce((t, l) => t + l.price * l.qty, 0);
+      const roll = random();
+      if (roll < 0.62) add(at, { type: 'sale', lines, method: 'cash', received: Math.ceil(total / 2000) * 2000 });
+      else if (roll < 0.88) add(at, { type: 'sale', lines, method: 'gcash', ref: '' });
+      else add(at, { type: 'sale', lines, method: 'utang', customerId: `person-${Math.floor(random() * 3)}` });
+    }
+    if (ago % 5 === 2) {
+      for (const c of fold(events).customers.values()) {
+        const amount = Math.floor(c.balance / 200) * 100;
+        add(time(ago, 18, 30), { type: 'payment', customerId: c.id, amount, method: pick(['cash', 'gcash']) });
+      }
+    }
+    if (ago % 7 === 3) add(time(ago, 19), { type: 'expense', amount: 85000, method: 'cash', note: 'LPG refill' });
+    if (ago % 7 === 5) add(time(ago, 19), { type: 'gcashSent', amount: 60000, note: 'Flour supplier' });
+  }
+  return events;
+}
