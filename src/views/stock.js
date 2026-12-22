@@ -1,4 +1,3 @@
-import { breadArt } from '../art.js';
 import { field, h, openForm, openSheet } from '../dom.js';
 import { formatPeso, parsePeso, toInput } from '../money.js';
 import { getState, record } from '../store.js';
@@ -8,10 +7,9 @@ export function stockView() {
   const pieces = breads.reduce((sum, p) => sum + p.stock, 0);
 
   return h('div.page', {},
-    h('header.top', {}, h('h1', {}, 'Stock'), h('p', {}, h('strong', {}, pieces.toLocaleString('en-PH')), ' pieces on the trays')),
+    h('header.top', {}, h('h1', {}, 'Stock'), h('p', {}, `${pieces.toLocaleString('en-PH')} pieces in stock`)),
     h('ul.list.card', {}, breads.map((p) => h('li', {},
       h('button.row', { type: 'button', 'data-key': p.id, onclick: () => openStock(p) },
-        breadArt(p.name),
         h('span', {}, h('b', {}, p.name),
           h('small', {}, p.hidden ? 'Not for sale' : `Sells ${formatPeso(p.price)}, costs ${formatPeso(p.cost)}`)),
         h('span.amount', {}, p.stock === 0 ? 'None' : p.stock))))),

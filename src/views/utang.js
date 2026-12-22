@@ -11,7 +11,7 @@ export function utangView() {
   const owed = people.reduce((sum, c) => sum + c.balance, 0);
 
   return h('div.page', {},
-    h('header.top', {}, h('h1', {}, 'Utang'), h('p', {}, h('strong', {}, formatPeso(owed)), ' to collect')),
+    h('header.top', {}, h('h1', {}, 'Utang'), h('p', {}, `${formatPeso(owed)} to collect`)),
     people.length === 0 ? h('p.empty', {}, 'No customers yet. Add the people you trust with utang.') : h('ul.list.card', {}, people.map((c) => h('li', {},
       h('button.row', { type: 'button', 'data-key': c.id, onclick: () => openCustomer(c.id) },
         h('i.initial', { 'aria-hidden': 'true' }, [...c.name][0].toUpperCase()),

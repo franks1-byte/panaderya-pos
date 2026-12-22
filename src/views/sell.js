@@ -1,4 +1,3 @@
-import { breadArt } from '../art.js';
 import { choice, field, h, openForm, toast } from '../dom.js';
 import { formatPeso, parsePeso } from '../money.js';
 import { periodOf, summarize } from '../reports.js';
@@ -21,44 +20,56 @@ export function sellView(render) {
   const { products, voided } = getState();
   const breads = [...products.values()].filter((p) => !p.hidden);
   const today = summarize(getEvents(), voided, periodOf('day', new Date()));
-  const count = [...cart.values()].reduce((a, b) => a + b, 0);
 
-  const add = (bread) => {
-    const inCart = cart.get(bread.id) ?? 0;
-    if (inCart >= bread.stock) {
+  const change = (bread, by) => {
+    const next = (cart.get(bread.id) ?? 0) + by;
+    if (next > bread.stock) {
       toast(bread.stock ? `Only ${bread.stock} ${bread.name} left.` : `${bread.name} is sold out.`);
       return;
     }
-    cart.set(bread.id, inCart + 1);
+    if (next === 0) cart.delete(bread.id);
+    else cart.set(bread.id, next);
     render();
   };
 
-  return h('div.page', {},
-    h('header.top', {}, h('h1', {}, 'Sell'), h('p', {}, h('strong', {}, formatPeso(today.sales)), ' sold today')),
-    breads.length === 0 && h('p.empty', {}, 'No breads yet. Add one in Stock.'),
-    h('div.trays', {}, breads.map((bread) => tray(bread, cart.get(bread.id) ?? 0, () => add(bread)))),
-    count > 0 && h('div.checkout', {},
-      h('button', { type: 'button', onclick: () => { cart.clear(); render(); } }, 'Clear'),
-      h('button.charge', { type: 'button', 'data-key': 'charge', onclick: () => openCharge(render) },
-        h('span', {}, `Charge ${count} ${count === 1 ? 'piece' : 'pieces'}`),
-        h('strong', {}, formatPeso(cartTotal())))));
+  return h('div.page.sell', {},
+    h('header.top', {}, h('h1', {}, 'Sell'), h('p', {}, `${formatPeso(today.sales)} sold today`)),
+    breads.length === 0
+      ? h('p.empty', {}, 'No breads yet. Add one in Stock.')
+      : h('ul.menu.card', {}, breads.map((bread) =>
+        menuRow(bread, cart.get(bread.id) ?? 0, (by) => change(bread, by)))),
+    orderPanel(render));
 }
 
-/** A bread tile. The yellow level is how much of the last baked tray is left. */
-function tray(bread, inCart, onclick) {
+function menuRow(bread, inCart, change) {
   const left = bread.stock - inCart;
-  const fill = bread.trayFull > 0 ? Math.max(0, left / bread.trayFull) : 0;
-  const soldOut = left === 0 && !inCart;
-  const low = left > 0 && fill <= 0.2;
-  return h(soldOut ? 'button.tray.out' : 'button.tray', {
-    type: 'button', onclick, 'data-key': bread.id, '--fill': fill.toFixed(3),
-    'aria-label': `${bread.name}, ${formatPeso(bread.price)}, ${left} left${inCart ? `, ${inCart} in this sale` : ''}`,
-  },
-    breadArt(bread.name),
-    h('span.name', {}, bread.name),
-    h('span.price', {}, formatPeso(bread.price)),
-    h(low ? 'span.left.low' : 'span.left', {}, soldOut ? 'Sold out' : `${left} left`),
-    inCart > 0 && h('span.badge', {}, inCart));
+  const low = left > 0 && left <= bread.trayFull * 0.2;
+  const stock = left > 0 ? `${left} left` : inCart ? 'None left' : 'Sold out';
+  return h(left === 0 && !inCart ? 'li.out' : 'li', {},
+    h('button.bread', { type: 'button', 'data-key': bread.id, onclick: () => change(1) },
+      h('b', {}, bread.name),
+      h('small', {}, formatPeso(bread.price), h(low ? 'span.low' : 'span', {}, stock))),
+    h('span.stepper', {},
+      inCart > 0 && h('button', { type: 'button', 'data-key': `less-${bread.id}`, 'aria-label': `One less ${bread.name}`, onclick: () => change(-1) }, '−'),
+      inCart > 0 && h('b', { 'aria-label': `${inCart} in this sale` }, inCart),
+      h('button.add', { type: 'button', 'data-key': `more-${bread.id}`, 'aria-label': `Add ${bread.name}`, onclick: () => change(1) }, '+')));
+}
+
+/** On a phone this is a bar above the menu. On a wide screen it lists the sale. */
+function orderPanel(render) {
+  const lines = cartLines();
+  const count = lines.reduce((sum, l) => sum + l.qty, 0);
+  if (count === 0) {
+    return h('aside.order.none', {}, h('h2', {}, 'Current sale'), h('p.empty', {}, 'Choose a bread to start.'));
+  }
+  return h('aside.order', {},
+    h('h2', {}, 'Current sale'),
+    h('ul', {}, lines.map((l) => h('li', {},
+      h('span', {}, `${l.qty} × ${l.name}`), h('b', {}, formatPeso(l.price * l.qty))))),
+    h('button.primary.charge', { type: 'button', 'data-key': 'charge', onclick: () => openCharge(render) },
+      h('span', {}, `Charge ${count} ${count === 1 ? 'piece' : 'pieces'}`),
+      h('strong', {}, formatPeso(cartTotal()))),
+    h('button.clear', { type: 'button', onclick: () => { cart.clear(); render(); } }, 'Clear'));
 }
 
 function openCharge(render) {
