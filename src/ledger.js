@@ -1,3 +1,4 @@
+import { dayOf, isDay } from './dates.js';
 import { readQrPh } from './qrph.js';
 
 // The ledger is the heart of the app.
@@ -8,7 +9,7 @@ import { readQrPh } from './qrph.js';
 // corrected by adding a "void" event that cancels an earlier one, so the
 // history always explains the current numbers.
 
-const VOIDABLE = new Set(['sale', 'payment', 'baked', 'spoiled', 'expense', 'gcashSent']);
+const VOIDABLE = new Set(['sale', 'payment', 'baked', 'spoiled', 'expense', 'gcashSent', 'utang', 'bought', 'used']);
 
 export const isVoidable = (event) => VOIDABLE.has(event.type);
 
@@ -18,11 +19,32 @@ export const saleTotal = (sale) =>
 export const saleCost = (sale) =>
   sale.lines.reduce((sum, line) => sum + line.cost * line.qty, 0);
 
+/** The day an utang was taken. Older records use the day they were saved. */
+export const utangDay = (event) => event.utangOn ?? dayOf(new Date(event.at));
+
+/**
+ * The day of the oldest utang that is not fully paid, or null. Payments settle
+ * the oldest utang first.
+ */
+export function owedSince(events, voided, customerId) {
+  const mine = events.filter((e) => e.customerId === customerId && !voided.has(e.id));
+  let paid = mine.filter((e) => e.type === 'payment').reduce((sum, e) => sum + e.amount, 0);
+  const taken = mine.filter((e) => e.type === 'utang' || e.type === 'sale')
+    .map((e) => ({ day: utangDay(e), amount: e.type === 'sale' ? saleTotal(e) : e.amount }))
+    .sort((a, b) => a.day.localeCompare(b.day));
+  for (const { day, amount } of taken) {
+    if (amount > paid) return day;
+    paid -= amount;
+  }
+  return null;
+}
+
 /** Replays every event and returns the current state of the shop. */
 export function fold(events) {
   const voided = new Set(events.filter((e) => e.type === 'void').map((e) => e.targetId));
   const products = new Map();
   const customers = new Map();
+  const ingredients = new Map();
   let gcashQr = '';
 
   for (const e of events) {
@@ -30,7 +52,8 @@ export function fold(events) {
 
     switch (e.type) {
       case 'product': {
-        const current = products.get(e.productId) ?? { id: e.productId, stock: 0, trayFull: 0 };
+        const current = products.get(e.productId) 
+          ?? { id: e.productId, stock: e.opening ?? 0, trayFull: e.opening ?? 0 };
         products.set(e.productId, {
           ...current, name: e.name, price: e.price, cost: e.cost, hidden: Boolean(e.hidden),
         });
@@ -54,6 +77,25 @@ export function fold(events) {
         for (const line of e.lines) products.get(line.productId).stock -= line.qty;
         if (e.method === 'utang') customers.get(e.customerId).balance += saleTotal(e);
         break;
+      case 'utang':
+        customers.get(e.customerId).balance += e.amount;
+        break;
+      case 'ingredient': {
+        const current = ingredients.get(e.ingredientId) ?? { id: e.ingredientId, stock: e.opening ?? 0 };
+        ingredients.set(e.ingredientId, {
+          ...current, name: e.name, group: e.group, unit: e.unit, price: e.price, hidden: Boolean(e.hidden),
+        });
+        break;
+      }
+      case 'bought': {
+        const item = ingredients.get(e.ingredientId);
+        item.stock += e.qty;
+        item.price = e.price; // the list always shows the latest price
+        break;
+      }
+      case 'used':
+        ingredients.get(e.ingredientId).stock -= e.qty;
+        break;
       case 'payment':
         customers.get(e.customerId).balance -= e.amount;
         break;
@@ -62,11 +104,12 @@ export function fold(events) {
         break;
     }
   }
-  return { products, customers, voided, gcashQr };
+  return { products, customers, ingredients, voided, gcashQr };
 }
 
 const isCount = (n) => Number.isSafeInteger(n) && n > 0;
 const isAmount = (n) => Number.isSafeInteger(n) && n >= 0;
+const badDay = (event) => !isDay(event.utangOn) || event.utangOn > dayOf(new Date(event.at));
 const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /**
@@ -74,13 +117,14 @@ const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
  * Returns a message to show the cashier, or null when the event is fine.
  */
 export function validate(events, event) {
-  const { products, customers, voided } = fold(events);
+  const { products, customers, ingredients, voided } = fold(events);
 
   switch (event.type) {
     case 'product': {
       if (!event.name.trim()) return 'Enter the name of the bread.';
       if (!isAmount(event.price) || event.price === 0) return 'Enter a selling price above zero.';
       if (!isAmount(event.cost)) return 'Enter the wholesale price for one piece.';
+      if (!isAmount(event.opening ?? 0)) return 'Enter the pieces ready as a whole number.';
       const taken = [...products.values()].some(
         (p) => p.id !== event.productId && sameName(p.name, event.name));
       return taken ? `${event.name.trim()} is already on the list.` : null;
@@ -120,11 +164,38 @@ export function validate(events, event) {
       if (event.method === 'utang') {
         const customer = customers.get(event.customerId);
         if (!customer) return 'Choose who is taking this on utang.';
+        if (event.utangOn !== undefined && badDay(event)) return 'Enter the date of the utang. It cannot be in the future.';
         if (customer.balance + total > customer.limit) {
           return `This goes over ${customer.name}’s utang limit.`;
         }
       }
       return null;
+    }
+    case 'utang': {
+      const customer = customers.get(event.customerId);
+      if (!customer) return 'Choose who is taking this on utang.';
+      if (!isCount(event.amount)) return 'Enter an amount above zero.';
+      if (badDay(event)) return 'Enter the date of the utang. It cannot be in the future.';
+      return customer.balance + event.amount > customer.limit
+        ? `This goes over ${customer.name}’s utang limit.` : null;
+    }
+    case 'ingredient': {
+      if (!event.name.trim()) return 'Enter the name of the ingredient.';
+      if (!isCount(event.price)) return 'Enter a price above zero.';
+      if (!isAmount(event.opening ?? 0)) return 'Enter how much you have, like 5 or 2.5.';
+      const taken = [...ingredients.values()].some(
+        (i) => !i.hidden && i.id !== event.ingredientId && sameName(i.name, event.name));
+      return taken ? `${event.name.trim()} is already on the list.` : null;
+    }
+    case 'bought':
+      if (!ingredients.has(event.ingredientId)) return 'That ingredient is not on the list.';
+      if (!isCount(event.qty)) return 'Enter how much you bought, like 5 or 2.5.';
+      return isCount(event.price) ? null : 'Enter a price above zero.';
+    case 'used': {
+      const item = ingredients.get(event.ingredientId);
+      if (!item) return 'That ingredient is not on the list.';
+      if (!isCount(event.qty)) return 'Enter how much was used, like 5 or 2.5.';
+      return event.qty > item.stock ? 'That is more than you have left.' : null;
     }
     case 'payment': {
       const customer = customers.get(event.customerId);
@@ -146,6 +217,9 @@ export function validate(events, event) {
       const after = fold([...events, event]);
       if ([...after.products.values()].some((p) => p.stock < 0)) {
         return 'Some of this batch is already sold. Void those sales first.';
+      }
+      if ([...after.ingredients.values()].some((i) => i.stock < 0)) {
+        return 'Some of this is already used. Void that record first.';
       }
       if ([...after.customers.values()].some((c) => c.balance < 0)) {
         return 'This utang is already paid. Void the payment first.';

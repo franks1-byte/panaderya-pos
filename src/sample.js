@@ -1,4 +1,5 @@
 // Made-up data so anyone can try the app. No real customers.
+import { dayOf } from './dates.js';
 import { fold, validate } from './ledger.js';
 
 const BREADS = [
@@ -7,6 +8,15 @@ const BREADS = [
   ['Pan de coco', 1000, 540, 16], ['Kababayan', 800, 410, 16],
 ];
 const PEOPLE = [['Aling Nena', 50000], ['Mang Tonyo', 30000], ['Joy, tindahan', 100000]];
+
+const PANTRY = [
+  ['Bread flour', 'Flour and sugar', 'kg', 5200, 38000], ['White sugar', 'Flour and sugar', 'kg', 7800, 12500],
+  ['Salt', 'Flour and sugar', 'kg', 2500, 3000], ['Eggs', 'Eggs and dairy', 'tray', 24000, 4000],
+  ['Evaporated milk', 'Eggs and dairy', 'can', 3600, 18000], ['Cheese', 'Eggs and dairy', 'kg', 32000, 2500],
+  ['Margarine', 'Butter and oil', 'kg', 14500, 6000], ['Cooking oil', 'Butter and oil', 'L', 9500, 4500],
+  ['Instant yeast', 'Yeast and flavoring', 'pack', 18500, 3000], ['Desiccated coconut', 'Fillings', 'kg', 16000, 1500],
+  ['Paper bags', 'Packaging', 'pack', 5500, 7000],
+];
 
 // A small seeded generator: random-looking, but the same data every time.
 function seeded(seed) {
@@ -33,6 +43,8 @@ export function sampleEvents(now = new Date(), days = 21) {
     add(start, { type: 'product', productId: `bread-${i}`, name, price, cost }));
   PEOPLE.forEach(([name, limit], i) =>
     add(start, { type: 'customer', customerId: `person-${i}`, name, limit }));
+  PANTRY.forEach(([name, group, unit, price, opening], i) =>
+    add(start, { type: 'ingredient', ingredientId: `item-${i}`, name, group, unit, price, opening }));
 
   for (let ago = days - 1; ago >= 0; ago--) {
     BREADS.forEach(([, , cost, batch], i) => {
@@ -52,7 +64,7 @@ export function sampleEvents(now = new Date(), days = 21) {
       const roll = random();
       if (roll < 0.62) add(at, { type: 'sale', lines, method: 'cash', received: Math.ceil(total / 2000) * 2000 });
       else if (roll < 0.88) add(at, { type: 'sale', lines, method: 'gcash', ref: '' });
-      else add(at, { type: 'sale', lines, method: 'utang', customerId: `person-${Math.floor(random() * 3)}` });
+      else add(at, { type: 'sale', lines, method: 'utang', customerId: `person-${Math.floor(random() * 3)}`, utangOn: dayOf(at) });
     }
     if (ago % 5 === 2) {
       for (const c of fold(events).customers.values()) {
@@ -60,6 +72,8 @@ export function sampleEvents(now = new Date(), days = 21) {
         add(time(ago, 18, 30), { type: 'payment', customerId: c.id, amount, method: pick(['cash', 'gcash']) });
       }
     }
+    if (ago % 7 === 1) add(time(ago, 14), { type: 'bought', ingredientId: 'item-0', qty: 25000, price: 5200, method: 'cash' });
+    if (ago % 2 === 0) add(time(ago, 3, 30), { type: 'used', ingredientId: 'item-0', qty: 8500 });
     if (ago % 7 === 3) add(time(ago, 19), { type: 'expense', amount: 85000, method: 'cash', note: 'LPG refill' });
     if (ago % 7 === 5) add(time(ago, 19), { type: 'gcashSent', amount: 60000, note: 'Flour supplier' });
   }

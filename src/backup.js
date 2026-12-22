@@ -52,8 +52,9 @@ function replay(events) {
       }
     }
   }
-  const { products, customers } = fold(events);
+  const { products, customers, ingredients } = fold(events);
   const broken = [...products.values()].some((p) => !(p.stock >= 0))
+    || [...ingredients.values()].some((i) => !(i.stock >= 0))
     || [...customers.values()].some((c) => !(c.balance >= 0));
   if (broken) throw new Error('Its stock or utang does not add up.');
 }

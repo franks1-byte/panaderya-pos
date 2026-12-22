@@ -92,7 +92,7 @@ export function welcome() {
   return h('section.welcome', {},
     h('p.brand', {}, 'Panaderya POS'),
     h('h1', {}, 'Run your bakery from your phone.'),
-    h('p', {}, 'Record sales, GCash and utang, and scan QR codes to sell. Your records are saved online, so you can open them on any phone.'),
+    h('p', {}, 'Record sales, GCash, utang and ingredients, and show your QR code when customers pay. Your records are saved online, so you can open them on any phone.'),
     h('button.primary', { type: 'button', onclick: signUp }, 'Create account'),
     h('button', { type: 'button', onclick: signIn }, 'Sign in'),
     h('button.link', { type: 'button', onclick: () => openDemo(sampleEvents()) }, 'Try a sample bakery'));

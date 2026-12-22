@@ -4,7 +4,8 @@ import { icon } from './icons.js';
 import { getEvents, getMode, openStore } from './store.js';
 import { sellView } from './views/sell.js';
 import { utangView } from './views/utang.js';
-import { openBread, stockView } from './views/stock.js';
+import { openBread } from './views/breads.js';
+import { stockView } from './views/stock.js';
 import { reportsView } from './views/reports.js';
 
 const TABS = [

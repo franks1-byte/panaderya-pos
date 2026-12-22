@@ -11,9 +11,10 @@ GCash, **utang** (store credit), unsold bread and daily income.
 ## What it does
 
 - **Sell.** Tap breads to build a sale. Stock goes down as you add. Pay by cash (with change), GCash or utang.
-- **Utang.** Every customer has a limit, a running balance and a full history. Part payments are fine.
-- **Stock.** Add baked batches and record unsold or spoiled bread.
-- **QR codes.** Print a label for each bread and scan it to sell. Add your own GCash QR code and it shows when a customer pays by GCash.
+- **Utang.** Every customer has a limit, a running balance, the date of each utang and a full history. Part payments are fine.
+- **Breads.** Add baked batches and record unsold or spoiled bread.
+- **Stock.** Ingredients in groups, with how much is left and the price of each.
+- **QR code.** Add your own GCash QR code once. It shows whenever a customer pays a sale or utang by GCash.
 - **Reports.** Profit by day, week and month, cash and GCash in, GCash out, and best sellers.
 - **Accounts.** Sign in on any phone to open the same bakery.
 - **Backup.** Save all records to a file and restore them later.
@@ -45,7 +46,7 @@ tap "Save sale" -> validate(events, sale) -> append_event() in Supabase -> fold(
 | `src/money.js` | Reading and showing peso amounts |
 | `src/store.js` | Loading from and saving to Supabase |
 | `src/account.js` | Signing in and out |
-| `src/qr.js`, `src/qrph.js` | Drawing, scanning and checking QR codes |
+| `src/qr.js`, `src/qrph.js` | Reading, checking and drawing the owner's QR code |
 | `supabase/migrations/` | The table, access rules and functions |
 | `src/backup.js` | Backup files and checking them before restoring |
 | `src/icons.js` | Menu icons |

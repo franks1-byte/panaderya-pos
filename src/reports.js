@@ -1,3 +1,4 @@
+import { costOf } from './quantity.js';
 import { saleCost, saleTotal } from './ledger.js';
 
 /** The start (inclusive) and end (exclusive) of a day, week or month. */
@@ -32,7 +33,7 @@ const within = (event, { start, end }) => {
 export function summarize(events, voided, period) {
   const sum = {
     sales: 0, cost: 0, spoiled: 0, expenses: 0, profit: 0,
-    cashIn: 0, gcashIn: 0, gcashOut: 0, utangGiven: 0, utangPaid: 0,
+    cashIn: 0, gcashIn: 0, gcashOut: 0, utangGiven: 0, utangPaid: 0, ingredients: 0,
     best: [],
   };
   const pieces = new Map();
@@ -56,6 +57,13 @@ export function summarize(events, voided, period) {
     } else if (e.type === 'expense') {
       sum.expenses += e.amount;
       if (e.method === 'gcash') sum.gcashOut += e.amount;
+    } else if (e.type === 'utang') {
+      sum.utangGiven += e.amount;
+    } else if (e.type === 'bought') {
+      // Not taken from profit: the wholesale price of each bread covers it.
+      const amount = costOf(e.qty, e.price);
+      sum.ingredients += amount;
+      if (e.method === 'gcash') sum.gcashOut += amount;
     } else if (e.type === 'gcashSent') {
       sum.gcashOut += e.amount; // money moved, not money spent
     }

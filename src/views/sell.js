@@ -1,8 +1,10 @@
 import { choice, field, h, openForm, toast } from '../dom.js';
 import { formatPeso, parsePeso } from '../money.js';
 import { periodOf, summarize } from '../reports.js';
-import { openScanner, qrImage, readBreadCode } from '../qr.js';
+import { dayOf } from '../dates.js';
 import { getEvents, getState, record } from '../store.js';
+import { openBread, openBreads, openPieces } from './breads.js';
+import { payQr } from './payqr.js';
 
 const cart = new Map(); // productId -> pieces
 
@@ -25,7 +27,8 @@ export function sellView(render) {
   const change = (bread, by) => {
     const next = (cart.get(bread.id) ?? 0) + by;
     if (next > bread.stock) {
-      toast(noMore(bread));
+      if (bread.stock === 0) openPieces(bread);
+      else toast(`Only ${bread.stock} ${bread.name} left.`);
       return;
     }
     if (next === 0) cart.delete(bread.id);
@@ -36,32 +39,14 @@ export function sellView(render) {
   return h('div.page.sell', {},
     h('header.top', {},
       h('div', {}, h('h1', {}, 'Sell'), h('p', {}, `${formatPeso(today.sales)} sold today`)),
-      h('button', { type: 'button', 'data-key': 'scan', onclick: () => scan(render) }, 'Scan QR')),
+      h('div.actions', {},
+        products.size > 0 && h('button', { type: 'button', 'data-key': 'edit', onclick: openBreads }, 'Edit breads'),
+        h('button.primary', { type: 'button', 'data-key': 'add', onclick: () => openBread() }, 'Add bread'))),
     breads.length === 0
-      ? h('p.empty', {}, 'No breads yet. Add one in Stock.')
+      ? h('p.empty', {}, 'No breads for sale yet. Tap Add bread.')
       : h('ul.menu.card', {}, breads.map((bread) =>
         menuRow(bread, cart.get(bread.id) ?? 0, (by) => change(bread, by)))),
     orderPanel(render));
-}
-
-const noMore = (bread) =>
-  (bread.stock ? `Only ${bread.stock} ${bread.name} left.` : `${bread.name} is sold out.`);
-
-/** Each scanned bread adds one piece. The camera stays open for the next one. */
-function scan(render) {
-  openScanner({
-    title: 'Scan bread',
-    hint: 'Point the camera at a bread’s QR code.',
-    onCode: (text) => {
-      const bread = getState().products.get(readBreadCode(text));
-      if (!bread || bread.hidden) return 'That QR code is not for a bread you sell.';
-      const next = (cart.get(bread.id) ?? 0) + 1;
-      if (next > bread.stock) return noMore(bread);
-      cart.set(bread.id, next);
-      render();
-      return `${bread.name} added. ${next} in this sale.`;
-    },
-  });
 }
 
 function menuRow(bread, inCart, change) {
@@ -139,21 +124,18 @@ function openCharge(render) {
       details.replaceChildren(field('Cash received',
         { name: 'received', inputmode: 'decimal', oninput: drawChange }, 'Leave blank if the amount is exact.'));
     } else if (method === 'gcash') {
-      const { gcashQr } = getState();
-      details.replaceChildren(h('div.gcash', {},
-        gcashQr
-          ? [qrImage(gcashQr, 'Your GCash QR code'), h('p', {}, 'Ask the customer to scan this and send the total.')]
-          : h('p.hint', {}, 'To show your GCash QR code here, add it in Reports.'),
+      details.replaceChildren(h('div.gcash', {}, payQr(),
         field('GCash reference number', { name: 'ref', inputmode: 'numeric' }, 'Optional.')));
     } else if (customers.size === 0) {
       details.replaceChildren(h('p.hint', {}, 'No customers yet. Add one in Utang first.'));
     } else {
-      details.replaceChildren(h('div.field', {},
+      details.replaceChildren(h('div.fields', {}, h('div.field', {},
         h('label', { for: 'f-customer' }, 'Customer'),
         h('select', { id: 'f-customer', name: 'customerId' },
           h('option', { value: '' }, 'Choose a customer'),
           [...customers.values()].sort((a, b) => a.name.localeCompare(b.name)).map((c) =>
-            h('option', { value: c.id }, `${c.name}, can take ${formatPeso(Math.max(0, c.limit - c.balance))}`)))));
+            h('option', { value: c.id }, `${c.name}, can take ${formatPeso(Math.max(0, c.limit - c.balance))}`)))),
+      field('Date of utang', { name: 'utangOn', type: 'date', value: dayOf(new Date()), max: dayOf(new Date()) })));
     }
     drawChange();
   };
@@ -177,7 +159,10 @@ function openCharge(render) {
         if (sale.received === null) return 'Enter the cash received as an amount, like 100 or 50.25.';
       }
       if (method === 'gcash') sale.ref = values.ref.trim();
-      if (method === 'utang') sale.customerId = values.customerId ?? '';
+      if (method === 'utang') {
+        sale.customerId = values.customerId ?? '';
+        sale.utangOn = values.utangOn ?? dayOf(new Date());
+      }
       const problem = await record('sale', sale);
       if (problem) return problem;
       cart.clear();

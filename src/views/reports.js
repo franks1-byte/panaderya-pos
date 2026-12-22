@@ -3,10 +3,10 @@ import { makeBackup, readBackup } from '../backup.js';
 import { choice, field, h, openForm, openSheet, toast } from '../dom.js';
 import { isVoidable, saleTotal } from '../ledger.js';
 import { formatPeso, parsePeso } from '../money.js';
-import { openScanner, qrImage } from '../qr.js';
-import { readQrPh } from '../qrph.js';
+import { formatQty } from '../quantity.js';
 import { dailySales, periodOf, shiftPeriod, summarize } from '../reports.js';
 import { getEvents, getMode, getState, record, replaceAll } from '../store.js';
+import { openMyQr } from './payqr.js';
 
 let kind = 'day';
 let date = new Date();
@@ -55,7 +55,8 @@ export function reportsView(render) {
       h('section.card', {}, h('h3', {}, 'Money in and out'), h('dl', {},
         line('Cash received', sum.cashIn),
         line('GCash received', sum.gcashIn),
-        line('GCash sent', sum.gcashOut))),
+        line('GCash sent', sum.gcashOut),
+        line('Ingredients bought', sum.ingredients))),
       h('section.card', {}, h('h3', {}, 'Utang'), h('dl', {},
         line('Given', sum.utangGiven),
         line('Paid back', sum.utangPaid))),
@@ -65,7 +66,7 @@ export function reportsView(render) {
       h('button', { type: 'button', onclick: addExpense }, 'Add expense'),
       h('button', { type: 'button', onclick: addGcashSent }, 'Record GCash sent'),
       h('button', { type: 'button', onclick: () => openRecords(period) }, 'See records or fix a mistake'),
-      h('button', { type: 'button', onclick: openGcashQr }, 'GCash QR code'),
+      h('button', { type: 'button', onclick: openMyQr }, 'My QR code'),
       h('button', { type: 'button', onclick: openBackup }, 'Back up or clear data'),
       getMode() === 'shop' && h('button', { type: 'button', onclick: signOut }, 'Sign out')));
 }
@@ -91,7 +92,7 @@ function addExpense() {
   openForm({
     title: 'Add expense', action: 'Save expense', done: 'Expense saved.',
     body: [
-      h('p.hint', {}, 'For rent, LPG, electricity and wages. Leave out ingredients already counted in the wholesale price.'),
+      h('p.hint', {}, 'For rent, LPG, electricity and wages. Add ingredients in Stock instead.'),
       field('What for', { name: 'note' }),
       field('Amount', { name: 'amount', inputmode: 'decimal' }),
       choice('Paid with', 'method', [['cash', 'Cash'], ['gcash', 'GCash']], 'cash'),
@@ -112,43 +113,8 @@ function addGcashSent() {
   });
 }
 
-function openGcashQr() {
-  const { gcashQr } = getState();
-  const add = () => {
-    sheet.close();
-    openScanner({
-      title: 'Scan your GCash QR',
-      hint: 'In GCash, open your QR code and save it. Then scan it, or use the saved photo.',
-      onCode: async (text, close) => {
-        const code = readQrPh(text);
-        const problem = await record('gcashQr', { text });
-        if (problem) return problem;
-        close();
-        toast(code.name ? `GCash QR saved for ${code.name}.` : 'GCash QR saved.');
-        return '';
-      },
-    });
-  };
-  const sheet = openSheet('GCash QR code',
-    gcashQr && qrImage(gcashQr, 'Your GCash QR code'),
-    gcashQr && h('p.sum', {}, 'Pays', h('b', {}, readQrPh(gcashQr)?.name || 'Name not shown')),
-    h('p.hint', {}, gcashQr
-      ? 'Customers see this when you choose GCash. Send ₱1 to it first to check that it reaches you.'
-      : 'Add your own GCash QR code so customers can scan it when they pay.'),
-    h('div.actions.stack', {},
-      h('button.primary', { type: 'button', onclick: add }, gcashQr ? 'Change QR code' : 'Add QR code'),
-      gcashQr && h('button', {
-        type: 'button',
-        onclick: async () => {
-          const problem = await record('gcashQr', { text: '' });
-          sheet.close();
-          toast(problem ?? 'GCash QR removed.');
-        },
-      }, 'Remove')));
-}
-
 function describe(e) {
-  const { products, customers } = getState();
+  const { products, customers, ingredients } = getState();
   const pays = { cash: 'cash', gcash: 'GCash', utang: 'utang' }[e.method];
   switch (e.type) {
     case 'sale': {
@@ -156,6 +122,9 @@ function describe(e) {
       return [e.lines.map((l) => `${l.qty} ${l.name}`).join(', '), `Sale, ${who}`, formatPeso(saleTotal(e))];
     }
     case 'payment': return [customers.get(e.customerId).name, `Utang payment, ${pays}`, formatPeso(e.amount)];
+    case 'utang': return [customers.get(e.customerId).name, 'Utang', formatPeso(e.amount)];
+    case 'bought': return [ingredients.get(e.ingredientId).name, `Bought, ${pays}`, `+${formatQty(e.qty)} ${ingredients.get(e.ingredientId).unit}`];
+    case 'used': return [ingredients.get(e.ingredientId).name, 'Used', `-${formatQty(e.qty)} ${ingredients.get(e.ingredientId).unit}`];
     case 'baked': return [products.get(e.productId).name, 'Baked', `+${e.qty} pcs`];
     case 'spoiled': return [products.get(e.productId).name, 'Unsold or spoiled', `-${e.qty} pcs`];
     case 'expense': return [e.note || 'Expense', `Expense, ${pays}`, formatPeso(-e.amount)];

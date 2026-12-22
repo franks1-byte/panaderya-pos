@@ -2,10 +2,6 @@
 import qrcode from '../vendor/qrcode.js';
 import { h, openSheet } from './dom.js';
 
-const PREFIX = 'panaderya:bread:';
-export const breadCode = (id) => PREFIX + id;
-export const readBreadCode = (text) => (text.startsWith(PREFIX) ? text.slice(PREFIX.length) : null);
-
 /** Draws text as a QR code. The white edge is part of it: scanners need it. */
 export function qrImage(text, label) {
   const code = qrcode(0, 'M');
@@ -116,13 +112,4 @@ export function openScanner({ title, hint, onCode }) {
       if (open) message.textContent = 'The camera is not available. Allow it in the browser settings, or use a photo.';
     }
   })();
-}
-
-/** Prints one label for each bread. */
-export function printLabels(breads, priceOf) {
-  const labels = h('div', { id: 'print' }, breads.map((b) => h('div.label', {},
-    qrImage(breadCode(b.id), `QR code for ${b.name}`), h('b', {}, b.name), h('span', {}, priceOf(b)))));
-  document.body.append(labels);
-  window.addEventListener('afterprint', () => labels.remove(), { once: true });
-  window.print();
 }

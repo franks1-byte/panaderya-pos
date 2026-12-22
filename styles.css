@@ -172,7 +172,8 @@ dd { margin: 0; font-weight: 600; text-align: right; }
 
 /* QR codes */
 .qr { display: block; width: min(100%, 260px); margin: 0 auto; background: #fff; border-radius: 16px; }
-.gcash { display: grid; gap: 14px; }
+.gcash, .fields { display: grid; gap: 16px; }
+.gcash:empty { display: none; }
 .camera { aspect-ratio: 4 / 3; overflow: hidden; border-radius: 20px; background: #14211b; }
 .camera video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .scan-message { min-height: 3em; font-weight: 600; }
@@ -180,14 +181,17 @@ dd { margin: 0; font-weight: 600; text-align: right; }
   max-width: 1000px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top)) 16px 0;
   display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: .9375rem; color: var(--quiet);
 }
-#print { display: none; }
-@media print {
-  body { padding: 0 !important; background: #fff; }
-  body > :not(#print) { display: none !important; }
-  #print { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8mm; }
-  .label { display: grid; justify-items: center; gap: 1mm; padding: 4mm; border: 1px dashed #999; break-inside: avoid; text-align: center; }
-  .label .qr { width: 38mm; }
-}
+
+/* Ingredients */
+.stock { padding-block: 16px 6px; }
+table { width: 100%; border-collapse: collapse; }
+caption { text-align: left; font-size: 1.125rem; font-weight: 700; padding-bottom: 6px; }
+th, td { padding: 12px 0; text-align: right; vertical-align: top; font-weight: 600; white-space: nowrap; }
+th + td, td + td, thead th + th { padding-left: 14px; width: 6.5em; }
+th:first-child { text-align: left; white-space: normal; }
+thead th { padding-block: 4px; font-size: .875rem; font-weight: 500; color: var(--quiet); }
+tbody tr { border-top: 1px solid var(--line); cursor: pointer; }
+.item { min-height: 0; padding: 0; text-align: left; color: inherit; background: none !important; box-shadow: none; border-radius: 4px; overflow-wrap: anywhere; }
 
 /* First visit */
 .loading { min-height: 100dvh; display: grid; place-content: center; color: var(--quiet); }
@@ -228,7 +232,7 @@ dd { margin: 0; font-weight: 600; text-align: right; }
 @media (hover: hover) {
   button:not(.primary, .row, .bread, .sure):hover:enabled, .button:hover { background: rgb(255 255 255 / .95); }
   .primary:hover { background: var(--green-dark); }
-  .row:hover b, .bread:hover b { color: var(--green); }
+  tbody tr:hover .item, .row:hover b, .bread:hover b { color: var(--green); }
 }
 /* Solid panels for people who turn see-through effects off, and for old phones */
 @media (prefers-reduced-transparency: reduce) {
