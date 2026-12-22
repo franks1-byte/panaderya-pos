@@ -93,3 +93,11 @@ test('breads saved before wholesale existed still have a price to charge', () =>
   assert.equal(early(650).wholesale, 650);
   assert.equal(early(0).wholesale, 800);
 });
+
+test('a price typed for one sale is charged, and a missing one is refused', () => {
+  const deal = sale(10, { tier: 'wholesale', received: 8500 });
+  deal.lines[0].price = 850;
+  assert.equal(validate([buttercup(), baked(10)], deal), null);
+  deal.lines[0].price = 0;
+  assert.match(validate([buttercup(), baked(10)], deal), /Enter a price for Buttercup/);
+});

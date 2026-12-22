@@ -10,7 +10,7 @@ GCash, **utang** (store credit), unsold bread and daily income.
 
 ## What it does
 
-- **Sell.** Tap breads to build a sale. Stock goes down as you add. Charge retail or wholesale prices, paid by cash (with change), GCash or utang.
+- **Sell.** Tap breads to build a sale. Stock goes down as you add. Charge retail or wholesale prices, change the wholesale price for one sale, paid by cash (with change), GCash or utang.
 - **Utang.** Every customer has a limit, a running balance, the date of each utang and a full history. Part payments are fine.
 - **Breads.** Add baked batches and record unsold or spoiled bread.
 - **Stock.** Ingredients in groups, with how much is left and the price of each.

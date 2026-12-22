@@ -1,5 +1,5 @@
 import { choice, field, h, openForm, toast } from '../dom.js';
-import { formatPeso, parsePeso } from '../money.js';
+import { formatPeso, parsePeso, toInput } from '../money.js';
 import { periodOf, summarize } from '../reports.js';
 import { dayOf } from '../dates.js';
 import { getEvents, getState, record } from '../store.js';
@@ -8,11 +8,17 @@ import { payQr } from './payqr.js';
 
 const cart = new Map(); // productId -> pieces
 let tier = 'retail'; // which price this sale uses: 'retail' or 'wholesale'
+const agreed = new Map(); // productId -> wholesale price typed for this sale only
 
 function emptyCart() {
   cart.clear();
+  agreed.clear();
   tier = 'retail';
 }
+
+// Text that is not an amount counts as 0, which the ledger refuses to save.
+const wholesalePrice = (bread) =>
+  (agreed.has(bread.id) ? parsePeso(agreed.get(bread.id)) ?? 0 : bread.wholesale);
 
 const cartLines = () => {
   const { products } = getState();
@@ -20,7 +26,7 @@ const cartLines = () => {
     const bread = products.get(id);
     // Name and price are copied into the sale, so changing a price later does
     // not change old reports.
-    const price = tier === 'wholesale' ? bread.wholesale : bread.price;
+    const price = tier === 'wholesale' ? wholesalePrice(bread) : bread.price;
     return { productId: id, name: bread.name, price, qty };
   });
 };
@@ -117,8 +123,24 @@ function openCharge(render) {
       else drawLines();
     };
     const key = document.activeElement?.dataset?.key;
+    const eachPrice = (line) => {
+      if (tier === 'retail') return h('small', {}, `${formatPeso(line.price)} each`);
+      return h('label.each', {}, '₱', h('input', {
+        'data-key': `price-${line.productId}`, inputmode: 'decimal', autocomplete: 'off',
+        'aria-label': `Wholesale price for one ${line.name}`,
+        value: agreed.get(line.productId) ?? toInput(line.price),
+        oninput: (e) => {
+          agreed.set(line.productId, e.target.value);
+          e.target.closest('li').querySelector('.amount').textContent =
+            formatPeso(cartLines().find((l) => l.productId === line.productId).price * line.qty);
+          total.textContent = formatPeso(cartTotal());
+          drawChange();
+          render();
+        },
+      }), 'each');
+    };
     lines.replaceChildren(...cartLines().map((line) => h('li', {},
-      h('span', {}, line.name, h('small', {}, `${formatPeso(line.price)} each`)),
+      h('span', {}, line.name, eachPrice(line)),
       h('span.stepper', {},
         h('button', { type: 'button', 'data-key': `less-${line.productId}`, 'aria-label': `One less ${line.name}`, onclick: () => step(line, -1) }, '−'),
         h('b', {}, line.qty),

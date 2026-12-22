@@ -153,6 +153,7 @@ export function validate(events, event) {
       const wanted = new Map();
       for (const line of event.lines) {
         if (!isCount(line.qty)) return 'Each quantity must be a whole number.';
+        if (!isCount(line.price)) return `Enter a price for ${line.name}, like 5 or 4.50.`;
         wanted.set(line.productId, (wanted.get(line.productId) ?? 0) + line.qty);
       }
       for (const [productId, qty] of wanted) {

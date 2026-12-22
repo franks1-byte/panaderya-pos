@@ -52,6 +52,7 @@ export function openForm({ title, body, action, save, done }) {
   const submit = h('button.primary', { type: 'submit' }, action);
   const form = h('form', {
     novalidate: true,
+    oninput: () => { problem.textContent = ''; },
     onsubmit: async (e) => {
       e.preventDefault();
       if (submit.disabled) return; // a double tap must not save twice
