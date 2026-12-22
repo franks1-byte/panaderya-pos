@@ -1,3 +1,4 @@
+import { breadArt, icon } from './art.js';
 import { h, toast } from './dom.js';
 import { getEvents, openStore, replaceAll } from './store.js';
 import { sampleEvents } from './sample.js';
@@ -19,6 +20,7 @@ const currentTab = () => TABS.find(([id]) => `#${id}` === location.hash) ?? TABS
 
 function welcome() {
   return h('section.welcome', {},
+    h('div.shelf', {}, ['Pandesal', 'Ensaymada', 'Buttercup', 'Kababayan', 'Spanish', 'Cheese'].map(breadArt)),
     h('h1', {}, 'Panaderya'),
     h('p', {}, 'Record sales, GCash and utang for your bakery. It works without internet, and everything stays on this device.'),
     h('button.primary', { type: 'button', onclick: () => openBread() }, 'Add your first bread'),
@@ -39,8 +41,9 @@ export function render() {
 
   view.replaceChildren(empty ? welcome() : draw(render));
   tabs.hidden = empty;
+  document.body.classList.toggle('closed', empty);
   tabs.replaceChildren(...TABS.map(([id, label]) =>
-    h('a', { href: `#${id}`, 'aria-current': id === active && 'page' }, label)));
+    h('a', { href: `#${id}`, 'aria-current': id === active && 'page' }, icon(id), label)));
   if (focused) view.querySelector(`[data-key="${CSS.escape(focused)}"]`)?.focus();
 }
 

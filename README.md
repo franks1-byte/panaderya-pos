@@ -10,7 +10,7 @@ GCash, **utang** (store credit), unsold bread and daily income.
 
 ## What it does
 
-- **Sell.** Tap breads to build a sale. Each tile is a tray that empties as stock goes down. Pay by cash (with change), GCash or utang.
+- **Sell.** Tap breads to build a sale. The yellow in each tile is a tray that empties as stock goes down. Pay by cash (with change), GCash or utang.
 - **Utang.** Every customer has a limit, a running balance and a full history. Part payments are fine.
 - **Stock.** Add baked batches and record unsold or spoiled bread.
 - **Reports.** Profit by day, week and month, cash and GCash in, GCash out, and best sellers.
@@ -41,6 +41,7 @@ tap "Save sale" -> validate(events, sale) -> add to IndexedDB -> fold(events) ->
 | `src/money.js` | Reading and showing peso amounts |
 | `src/store.js` | Saving to IndexedDB |
 | `src/backup.js` | Backup files and checking them before restoring |
+| `src/art.js` | Bread drawings and icons |
 | `src/views/` | The four screens |
 | `sw.js` | Lets the app open offline |
 
@@ -61,4 +62,4 @@ npm test
 
 ## Credits
 
-Typeface: [Archivo](https://github.com/Omnibus-Type/Archivo), SIL Open Font License (`fonts/OFL.txt`).
+Typefaces: [Gabarito](https://github.com/naipefoundry/gabarito) and [Archivo](https://github.com/Omnibus-Type/Archivo), both under the SIL Open Font License (see `fonts/`).

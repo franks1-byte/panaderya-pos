@@ -2,9 +2,9 @@
 import { fold, validate } from './ledger.js';
 
 const BREADS = [
-  ['Pandesal', 300, 160, 125], ['Buttercup', 1200, 700, 34], ['Spanish bread', 1000, 550, 34],
-  ['Ensaymada', 2500, 1450, 12], ['Monay', 800, 430, 12], ['Cheese bread', 1200, 680, 34],
-  ['Pan de coco', 1000, 540, 12], ['Kababayan', 800, 410, 12],
+  ['Pandesal', 300, 160, 150], ['Buttercup', 1200, 700, 42], ['Spanish bread', 1000, 550, 42],
+  ['Ensaymada', 2500, 1450, 16], ['Monay', 800, 430, 16], ['Cheese bread', 1200, 680, 42],
+  ['Pan de coco', 1000, 540, 16], ['Kababayan', 800, 410, 16],
 ];
 const PEOPLE = [['Aling Nena', 50000], ['Mang Tonyo', 30000], ['Joy, tindahan', 100000]];
 
