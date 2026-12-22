@@ -1,7 +1,7 @@
 {
   "name": "Panaderya POS",
   "short_name": "Panaderya",
-  "description": "Point of sale for small bakeries. Works without internet.",
+  "description": "Point of sale for small bakeries. Sales, utang, stock and QR codes.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

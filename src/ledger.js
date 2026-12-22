@@ -1,3 +1,5 @@
+import { readQrPh } from './qrph.js';
+
 // The ledger is the heart of the app.
 //
 // Nothing is ever edited or deleted. Every action (a sale, a payment, a baked
@@ -21,6 +23,7 @@ export function fold(events) {
   const voided = new Set(events.filter((e) => e.type === 'void').map((e) => e.targetId));
   const products = new Map();
   const customers = new Map();
+  let gcashQr = '';
 
   for (const e of events) {
     if (voided.has(e.id)) continue;
@@ -54,9 +57,12 @@ export function fold(events) {
       case 'payment':
         customers.get(e.customerId).balance -= e.amount;
         break;
+      case 'gcashQr':
+        gcashQr = e.text;
+        break;
     }
   }
-  return { products, customers, voided };
+  return { products, customers, voided, gcashQr };
 }
 
 const isCount = (n) => Number.isSafeInteger(n) && n > 0;
@@ -129,6 +135,8 @@ export function validate(events, event) {
     case 'expense':
     case 'gcashSent':
       return isCount(event.amount) ? null : 'Enter an amount above zero.';
+    case 'gcashQr':
+      return event.text === '' || readQrPh(event.text) ? null : 'That is not a GCash or QR Ph code.';
     case 'void': {
       const target = events.find((e) => e.id === event.targetId);
       if (!target || !isVoidable(target)) return 'That record cannot be voided.';

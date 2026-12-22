@@ -1,7 +1,7 @@
 # Panaderya POS
 
-A point of sale for a small Filipino bakery. It runs on a phone, works without
-internet, and tracks the things a neighborhood bakery actually deals with: cash,
+A point of sale for a small Filipino bakery. It runs on a phone, saves records
+online, and tracks the things a neighborhood bakery actually deals with: cash,
 GCash, **utang** (store credit), unsold bread and daily income.
 
 **Try it:** follow [Run it](#run-it), then tap "Try a sample bakery".
@@ -13,8 +13,10 @@ GCash, **utang** (store credit), unsold bread and daily income.
 - **Sell.** Tap breads to build a sale. Stock goes down as you add. Pay by cash (with change), GCash or utang.
 - **Utang.** Every customer has a limit, a running balance and a full history. Part payments are fine.
 - **Stock.** Add baked batches and record unsold or spoiled bread.
+- **QR codes.** Print a label for each bread and scan it to sell. Add your own GCash QR code and it shows when a customer pays by GCash.
 - **Reports.** Profit by day, week and month, cash and GCash in, GCash out, and best sellers.
-- **Backup.** Save all records to a file and restore them on another phone.
+- **Accounts.** Sign in on any phone to open the same bakery.
+- **Backup.** Save all records to a file and restore them later.
 
 ## How it works
 
@@ -23,13 +25,15 @@ else. Stock and balances are never saved. They are worked out by replaying the
 list in [`src/ledger.js`](src/ledger.js).
 
 ```
-tap "Save sale" -> validate(events, sale) -> add to IndexedDB -> fold(events) -> redraw
+tap "Save sale" -> validate(events, sale) -> append_event() in Supabase -> fold(events) -> redraw
 ```
 
 | Decision | Why |
 | --- | --- |
 | Events are only added, never edited | A balance can always be explained line by line when a customer asks. Mistakes are cancelled with a `void` event, so nothing disappears. |
 | Voids are checked by replaying history without the record | One rule catches every bad case, such as voiding a batch whose bread is already sold, or an utang that is already paid. |
+| The database refuses an event from a phone that is behind | Two phones could otherwise both sell the last bread. The late phone loads the newer events, checks the sale again, and only then saves it. |
+| Row level security on every row | The key in the app is public, so the database itself makes sure an owner reaches only their own records. |
 | Money is whole centavos | `0.1 + 0.2` is not `0.3` in JavaScript. |
 | Price and cost are copied into each sale | Changing a price today does not change last month's profit. |
 | No framework, no build step | The whole app is a few small files that a browser runs as they are. |
@@ -39,11 +43,14 @@ tap "Save sale" -> validate(events, sale) -> add to IndexedDB -> fold(events) ->
 | `src/ledger.js` | The rules: replaying events and checking new ones |
 | `src/reports.js` | Periods and totals |
 | `src/money.js` | Reading and showing peso amounts |
-| `src/store.js` | Saving to IndexedDB |
+| `src/store.js` | Loading from and saving to Supabase |
+| `src/account.js` | Signing in and out |
+| `src/qr.js`, `src/qrph.js` | Drawing, scanning and checking QR codes |
+| `supabase/migrations/` | The table, access rules and functions |
 | `src/backup.js` | Backup files and checking them before restoring |
 | `src/icons.js` | Menu icons |
 | `src/views/` | The four screens |
-| `sw.js` | Lets the app open offline |
+| `sw.js` | Lets the app be installed and open fast |
 
 ## Run it
 
@@ -54,12 +61,19 @@ npm start    # then open http://localhost:8080
 npm test
 ```
 
+To use your own database, create a Supabase project, run the file in
+`supabase/migrations/`, and put the project's URL and publishable key in
+`src/config.js`.
+
 ## Limits
 
-- Records stay on one device. Two phones do not sync, so use backups to move data.
-- There is no login. Anyone who can open the phone can open the app.
+- Saving needs internet.
+- One account is one bakery. Staff share the same sign-in, so records do not show who made a sale.
+- The app shows a GCash QR code but cannot see whether the money arrived. Check GCash before handing over the bread.
 - Replaying the whole list gets slower as it grows. A shop with years of records would need saved snapshots.
 
 ## Credits
+
+Libraries, copied into `vendor/`: [supabase-js](https://github.com/supabase/supabase-js) (MIT), [jsQR](https://github.com/cozmo/jsQR) (Apache 2.0) and [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT).
 
 Typeface: [Hanken Grotesk](https://github.com/marcologous/hanken-grotesk), SIL Open Font License (`fonts/OFL.txt`).

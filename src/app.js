@@ -1,7 +1,7 @@
-import { h, toast } from './dom.js';
+import { signOut, welcome } from './account.js';
+import { h } from './dom.js';
 import { icon } from './icons.js';
-import { getEvents, openStore, replaceAll } from './store.js';
-import { sampleEvents } from './sample.js';
+import { getEvents, getMode, openStore } from './store.js';
 import { sellView } from './views/sell.js';
 import { utangView } from './views/utang.js';
 import { openBread, stockView } from './views/stock.js';
@@ -18,28 +18,30 @@ const view = document.getElementById('view');
 const tabs = document.getElementById('tabs');
 const currentTab = () => TABS.find(([id]) => `#${id}` === location.hash) ?? TABS[0];
 
-function welcome() {
+function firstBread() {
   return h('section.welcome', {},
     h('p.brand', {}, 'Panaderya POS'),
-    h('h1', {}, 'Run your bakery from your phone.'),
-    h('p', {}, 'Record sales, GCash and utang for your bakery. It works without internet, and everything stays on this device.'),
+    h('h1', {}, 'What do you bake?'),
+    h('p', {}, 'Add one bread with its price and cost. You can add the rest after.'),
     h('button.primary', { type: 'button', onclick: () => openBread() }, 'Add your first bread'),
-    h('button', {
-      type: 'button',
-      onclick: async () => {
-        await replaceAll(sampleEvents());
-        toast('Sample bakery loaded. Clear it any time in Reports.');
-      },
-    }, 'Try a sample bakery'));
+    h('button.link', { type: 'button', onclick: signOut }, 'Sign out'));
 }
+
+const demoBar = () => h('div.demo', {},
+  h('span', {}, 'Sample bakery. Nothing here is saved.'),
+  h('button.small', { type: 'button', onclick: () => location.reload() }, 'Leave'));
 
 /** Redraws the open tab from the current data. */
 export function render() {
   const [active, , draw] = currentTab();
   const focused = document.activeElement?.dataset?.key; // keep the keyboard's place
-  const empty = getEvents().length === 0;
+  const out = getMode() === 'out';
+  const empty = out || getEvents().length === 0;
 
-  view.replaceChildren(empty ? welcome() : draw(render));
+  view.replaceChildren(...[
+    getMode() === 'demo' && demoBar(),
+    out ? welcome() : empty ? firstBread() : draw(render),
+  ].filter(Boolean));
   tabs.hidden = empty;
   document.body.classList.toggle('first-run', empty);
   tabs.replaceChildren(...TABS.map(([id, label]) =>
@@ -52,12 +54,17 @@ window.addEventListener('hashchange', () => {
   window.scrollTo(0, 0);
 });
 
-try {
-  await openStore(render);
-} catch {
-  view.replaceChildren(h('section.welcome', {},
-    h('h1', {}, 'Panaderya'),
-    h('p', {}, 'This browser is blocking storage, so sales cannot be saved. Leave private browsing and open the app again.')));
+async function start() {
+  try {
+    await openStore(render);
+  } catch {
+    view.replaceChildren(h('section.welcome', {},
+      h('h1', {}, 'No connection'),
+      h('p', {}, 'Your records are online. Connect to the internet to open them.'),
+      h('button.primary', { type: 'button', onclick: start }, 'Try again'),
+      h('button.link', { type: 'button', onclick: signOut }, 'Sign out')));
+  }
 }
+start();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

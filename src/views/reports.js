@@ -1,9 +1,12 @@
+import { signOut } from '../account.js';
 import { makeBackup, readBackup } from '../backup.js';
 import { choice, field, h, openForm, openSheet, toast } from '../dom.js';
 import { isVoidable, saleTotal } from '../ledger.js';
 import { formatPeso, parsePeso } from '../money.js';
+import { openScanner, qrImage } from '../qr.js';
+import { readQrPh } from '../qrph.js';
 import { dailySales, periodOf, shiftPeriod, summarize } from '../reports.js';
-import { getEvents, getState, record, replaceAll } from '../store.js';
+import { getEvents, getMode, getState, record, replaceAll } from '../store.js';
 
 let kind = 'day';
 let date = new Date();
@@ -62,7 +65,9 @@ export function reportsView(render) {
       h('button', { type: 'button', onclick: addExpense }, 'Add expense'),
       h('button', { type: 'button', onclick: addGcashSent }, 'Record GCash sent'),
       h('button', { type: 'button', onclick: () => openRecords(period) }, 'See records or fix a mistake'),
-      h('button', { type: 'button', onclick: openBackup }, 'Back up or clear data')));
+      h('button', { type: 'button', onclick: openGcashQr }, 'GCash QR code'),
+      h('button', { type: 'button', onclick: openBackup }, 'Back up or clear data'),
+      getMode() === 'shop' && h('button', { type: 'button', onclick: signOut }, 'Sign out')));
 }
 
 /** Sales per day. The day view shows its whole week, with that day filled in. */
@@ -105,6 +110,41 @@ function addGcashSent() {
     ],
     save: ({ note, amount }) => record('gcashSent', { note: note.trim(), amount: parsePeso(amount) }),
   });
+}
+
+function openGcashQr() {
+  const { gcashQr } = getState();
+  const add = () => {
+    sheet.close();
+    openScanner({
+      title: 'Scan your GCash QR',
+      hint: 'In GCash, open your QR code and save it. Then scan it, or use the saved photo.',
+      onCode: async (text, close) => {
+        const code = readQrPh(text);
+        const problem = await record('gcashQr', { text });
+        if (problem) return problem;
+        close();
+        toast(code.name ? `GCash QR saved for ${code.name}.` : 'GCash QR saved.');
+        return '';
+      },
+    });
+  };
+  const sheet = openSheet('GCash QR code',
+    gcashQr && qrImage(gcashQr, 'Your GCash QR code'),
+    gcashQr && h('p.sum', {}, 'Pays', h('b', {}, readQrPh(gcashQr)?.name || 'Name not shown')),
+    h('p.hint', {}, gcashQr
+      ? 'Customers see this when you choose GCash. Send ₱1 to it first to check that it reaches you.'
+      : 'Add your own GCash QR code so customers can scan it when they pay.'),
+    h('div.actions.stack', {},
+      h('button.primary', { type: 'button', onclick: add }, gcashQr ? 'Change QR code' : 'Add QR code'),
+      gcashQr && h('button', {
+        type: 'button',
+        onclick: async () => {
+          const problem = await record('gcashQr', { text: '' });
+          sheet.close();
+          toast(problem ?? 'GCash QR removed.');
+        },
+      }, 'Remove')));
 }
 
 function describe(e) {
@@ -181,7 +221,7 @@ function openBackup() {
     },
   });
   const sheet = openSheet('Back up or clear data',
-    h('p.hint', {}, 'Records are saved only on this device. Save a backup file often and keep it somewhere else.'),
+    h('p.hint', {}, 'Records are saved online in your account. A backup file is an extra copy for you to keep.'),
     h('div.actions.stack', {},
       h('button.primary', { type: 'button', onclick: download }, 'Save backup file'),
       h('label.button', { for: 'restore' }, 'Restore a backup file', pick),
@@ -204,14 +244,7 @@ function download() {
 function confirmReplace(title, action, events, done) {
   openForm({
     title, action, done,
-    body: h('p', {}, 'This replaces every record on this device and cannot be undone.'),
-    save: async () => {
-      try {
-        await replaceAll(events);
-        return null;
-      } catch {
-        return 'This could not be saved. Your old records are still here.';
-      }
-    },
+    body: h('p', {}, 'This replaces every record in this bakery and cannot be undone.'),
+    save: () => replaceAll(events),
   });
 }

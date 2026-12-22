@@ -1,5 +1,6 @@
-import { field, h, openForm, openSheet } from '../dom.js';
+import { field, h, openForm, openSheet, toast } from '../dom.js';
 import { formatPeso, parsePeso, toInput } from '../money.js';
+import { breadCode, printLabels, qrImage } from '../qr.js';
 import { getState, record } from '../store.js';
 
 export function stockView() {
@@ -13,7 +14,9 @@ export function stockView() {
         h('span', {}, h('b', {}, p.name),
           h('small', {}, p.hidden ? 'Not for sale' : `Sells ${formatPeso(p.price)}, costs ${formatPeso(p.cost)}`)),
         h('span.amount', {}, p.stock === 0 ? 'None' : p.stock))))),
-    h('button.primary', { type: 'button', onclick: () => openBread() }, 'Add bread'));
+    h('div.actions', {},
+      h('button.primary', { type: 'button', onclick: () => openBread() }, 'Add bread'),
+      h('button', { type: 'button', onclick: () => printLabels(breads.filter((p) => !p.hidden), (p) => formatPeso(p.price)) }, 'Print QR labels')));
 }
 
 function openStock(bread) {
@@ -23,15 +26,24 @@ function openStock(bread) {
     h('div.actions.stack', {},
       h('button.primary', { type: 'button', onclick: go(bake) }, 'Add baked'),
       bread.stock > 0 && h('button', { type: 'button', onclick: go(spoil) }, 'Record unsold or spoiled'),
+      h('button', { type: 'button', onclick: go(showCode) }, 'Show QR code'),
       h('button', { type: 'button', onclick: go(openBread) }, 'Edit name, price or cost'),
       h('button', {
         type: 'button',
         onclick: async () => {
           const { id, name, price, cost, hidden } = bread;
-          await record('product', { productId: id, name, price, cost, hidden: !hidden });
+          const problem = await record('product', { productId: id, name, price, cost, hidden: !hidden });
           sheet.close();
+          if (problem) toast(problem);
         },
       }, bread.hidden ? 'Sell this again' : 'Stop selling this')));
+}
+
+function showCode(bread) {
+  openSheet(bread.name,
+    qrImage(breadCode(bread.id), `QR code for ${bread.name}`),
+    h('p.hint', {}, 'Put this on the tray or bag. In Sell, tap Scan QR to add the bread.'),
+    h('button.primary', { type: 'button', onclick: () => printLabels([bread], (b) => formatPeso(b.price)) }, 'Print label'));
 }
 
 function countForm(bread, type, title, action, done, extra = {}) {

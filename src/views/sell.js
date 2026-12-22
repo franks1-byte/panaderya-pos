@@ -1,6 +1,7 @@
 import { choice, field, h, openForm, toast } from '../dom.js';
 import { formatPeso, parsePeso } from '../money.js';
 import { periodOf, summarize } from '../reports.js';
+import { openScanner, qrImage, readBreadCode } from '../qr.js';
 import { getEvents, getState, record } from '../store.js';
 
 const cart = new Map(); // productId -> pieces
@@ -24,7 +25,7 @@ export function sellView(render) {
   const change = (bread, by) => {
     const next = (cart.get(bread.id) ?? 0) + by;
     if (next > bread.stock) {
-      toast(bread.stock ? `Only ${bread.stock} ${bread.name} left.` : `${bread.name} is sold out.`);
+      toast(noMore(bread));
       return;
     }
     if (next === 0) cart.delete(bread.id);
@@ -33,12 +34,34 @@ export function sellView(render) {
   };
 
   return h('div.page.sell', {},
-    h('header.top', {}, h('h1', {}, 'Sell'), h('p', {}, `${formatPeso(today.sales)} sold today`)),
+    h('header.top', {},
+      h('div', {}, h('h1', {}, 'Sell'), h('p', {}, `${formatPeso(today.sales)} sold today`)),
+      h('button', { type: 'button', 'data-key': 'scan', onclick: () => scan(render) }, 'Scan QR')),
     breads.length === 0
       ? h('p.empty', {}, 'No breads yet. Add one in Stock.')
       : h('ul.menu.card', {}, breads.map((bread) =>
         menuRow(bread, cart.get(bread.id) ?? 0, (by) => change(bread, by)))),
     orderPanel(render));
+}
+
+const noMore = (bread) =>
+  (bread.stock ? `Only ${bread.stock} ${bread.name} left.` : `${bread.name} is sold out.`);
+
+/** Each scanned bread adds one piece. The camera stays open for the next one. */
+function scan(render) {
+  openScanner({
+    title: 'Scan bread',
+    hint: 'Point the camera at a bread’s QR code.',
+    onCode: (text) => {
+      const bread = getState().products.get(readBreadCode(text));
+      if (!bread || bread.hidden) return 'That QR code is not for a bread you sell.';
+      const next = (cart.get(bread.id) ?? 0) + 1;
+      if (next > bread.stock) return noMore(bread);
+      cart.set(bread.id, next);
+      render();
+      return `${bread.name} added. ${next} in this sale.`;
+    },
+  });
 }
 
 function menuRow(bread, inCart, change) {
@@ -116,7 +139,12 @@ function openCharge(render) {
       details.replaceChildren(field('Cash received',
         { name: 'received', inputmode: 'decimal', oninput: drawChange }, 'Leave blank if the amount is exact.'));
     } else if (method === 'gcash') {
-      details.replaceChildren(field('GCash reference number', { name: 'ref', inputmode: 'numeric' }, 'Optional.'));
+      const { gcashQr } = getState();
+      details.replaceChildren(h('div.gcash', {},
+        gcashQr
+          ? [qrImage(gcashQr, 'Your GCash QR code'), h('p', {}, 'Ask the customer to scan this and send the total.')]
+          : h('p.hint', {}, 'To show your GCash QR code here, add it in Reports.'),
+        field('GCash reference number', { name: 'ref', inputmode: 'numeric' }, 'Optional.')));
     } else if (customers.size === 0) {
       details.replaceChildren(h('p.hint', {}, 'No customers yet. Add one in Utang first.'));
     } else {

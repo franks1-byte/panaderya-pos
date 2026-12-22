@@ -1,13 +1,14 @@
 // Keeps a copy of the app on the phone so it opens without internet.
 // Online: always fetch the newest file and refresh the copy.
-// Offline: use the copy.
-const CACHE = 'panaderya-v4';
+// Offline: use the copy. Records are never kept here, only the app itself.
+const CACHE = 'panaderya-v5';
 const FILES = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'fonts/hanken-latin.woff2', 'fonts/hanken-latin-ext.woff2',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
-  'src/app.js', 'src/backup.js', 'src/dom.js', 'src/icons.js', 'src/ledger.js', 'src/money.js',
+  'src/account.js', 'src/app.js', 'src/config.js', 'src/backup.js', 'src/dom.js', 'src/icons.js', 'src/ledger.js', 'src/money.js', 'src/qr.js', 'src/qrph.js',
   'src/reports.js', 'src/sample.js', 'src/store.js',
+  'vendor/jsQR.js', 'vendor/qrcode.js', 'vendor/supabase.js',
   'src/views/reports.js', 'src/views/sell.js', 'src/views/stock.js', 'src/views/utang.js',
 ];
 

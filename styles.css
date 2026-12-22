@@ -46,6 +46,7 @@ b { font-weight: 600; }
 
 .page { max-width: 760px; margin: 0 auto; padding: calc(24px + env(safe-area-inset-top)) 16px calc(var(--tabs) + 104px); display: grid; gap: 20px; }
 .page > button { justify-self: start; }
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .top p, .empty, .hint { color: var(--quiet); }
 .hint { font-size: .9375rem; }
 .card, .takings { background: rgb(255 255 255 / .88); border-radius: 24px; padding: 20px; box-shadow: inset 0 1px 0 #fff, 0 4px 18px rgb(15 50 33 / .06); }
@@ -63,6 +64,7 @@ button:active, .button:active { background: var(--green-pale); }
 .primary { background: var(--gloss); box-shadow: var(--gloss-rim); color: var(--white); }
 .primary:active { background: var(--green-dark); }
 button:disabled { opacity: .35; cursor: default; }
+.link { justify-self: center; background: none; box-shadow: none; }
 .small { min-height: 44px; padding: 6px 16px; font-size: .9375rem; }
 :focus-visible, .choice input:focus-visible + span, .button:focus-within { outline: 2px solid var(--green); outline-offset: 2px; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -168,7 +170,27 @@ dl { margin-top: 8px; }
 dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; }
 dd { margin: 0; font-weight: 600; text-align: right; }
 
+/* QR codes */
+.qr { display: block; width: min(100%, 260px); margin: 0 auto; background: #fff; border-radius: 16px; }
+.gcash { display: grid; gap: 14px; }
+.camera { aspect-ratio: 4 / 3; overflow: hidden; border-radius: 20px; background: #14211b; }
+.camera video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.scan-message { min-height: 3em; font-weight: 600; }
+.demo {
+  max-width: 1000px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top)) 16px 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: .9375rem; color: var(--quiet);
+}
+#print { display: none; }
+@media print {
+  body { padding: 0 !important; background: #fff; }
+  body > :not(#print) { display: none !important; }
+  #print { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8mm; }
+  .label { display: grid; justify-items: center; gap: 1mm; padding: 4mm; border: 1px dashed #999; break-inside: avoid; text-align: center; }
+  .label .qr { width: 38mm; }
+}
+
 /* First visit */
+.loading { min-height: 100dvh; display: grid; place-content: center; color: var(--quiet); }
 .welcome { min-height: 100dvh; max-width: 480px; margin: 0 auto; padding: 32px 24px; display: grid; align-content: center; gap: 14px; }
 .brand { font-weight: 700; color: var(--green); }
 .welcome h1 { font-size: 2.5rem; line-height: 1.1; letter-spacing: -.02em; }
