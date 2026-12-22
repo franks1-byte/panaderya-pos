@@ -4,7 +4,7 @@ A point of sale for a small Filipino bakery. It runs on a phone, saves records
 online, and tracks the things a neighborhood bakery actually deals with: cash,
 GCash, **utang** (store credit), unsold bread and daily income.
 
-**Try it:** follow [Run it](#run-it), then tap "Try a sample bakery".
+**Try it:** https://franks1-byte.github.io/panaderya-pos/ (tap "Try a sample bakery", no account needed)
 
 <img src="docs/sell.png" width="800" alt="Sell screen with the bread list and the current sale.">
 
