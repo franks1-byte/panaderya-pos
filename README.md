@@ -35,7 +35,7 @@ tap "Save sale" -> validate(events, sale) -> append_event() in Supabase -> fold(
 | The database refuses an event from a phone that is behind | Two phones could otherwise both sell the last bread. The late phone loads the newer events, checks the sale again, and only then saves it. |
 | Row level security on every row | The key in the app is public, so the database itself makes sure an owner reaches only their own records. |
 | Money is whole centavos | `0.1 + 0.2` is not `0.3` in JavaScript. |
-| Price and cost are copied into each sale | Changing a price today does not change last month's profit. |
+| Selling and wholesale prices are copied into each sale | Changing a price today does not change last month's profit. |
 | No framework, no build step | The whole app is a few small files that a browser runs as they are. |
 
 | File | Job |

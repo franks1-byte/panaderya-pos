@@ -22,7 +22,7 @@ function firstBread() {
   return h('section.welcome', {},
     h('p.brand', {}, 'Panaderya POS'),
     h('h1', {}, 'What do you bake?'),
-    h('p', {}, 'Add one bread with its price and cost. You can add the rest after.'),
+    h('p', {}, 'Add one bread with its selling and wholesale price. You can add the rest after.'),
     h('button.primary', { type: 'button', onclick: () => openBread() }, 'Add your first bread'),
     h('button.link', { type: 'button', onclick: signOut }, 'Sign out'));
 }

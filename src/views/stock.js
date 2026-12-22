@@ -12,7 +12,7 @@ export function stockView() {
     h('ul.list.card', {}, breads.map((p) => h('li', {},
       h('button.row', { type: 'button', 'data-key': p.id, onclick: () => openStock(p) },
         h('span', {}, h('b', {}, p.name),
-          h('small', {}, p.hidden ? 'Not for sale' : `Sells ${formatPeso(p.price)}, costs ${formatPeso(p.cost)}`)),
+          h('small', {}, p.hidden ? 'Not for sale' : `Sells ${formatPeso(p.price)}, wholesale ${formatPeso(p.cost)}`)),
         h('span.amount', {}, p.stock === 0 ? 'None' : p.stock))))),
     h('div.actions', {},
       h('button.primary', { type: 'button', onclick: () => openBread() }, 'Add bread'),
@@ -27,7 +27,7 @@ function openStock(bread) {
       h('button.primary', { type: 'button', onclick: go(bake) }, 'Add baked'),
       bread.stock > 0 && h('button', { type: 'button', onclick: go(spoil) }, 'Record unsold or spoiled'),
       h('button', { type: 'button', onclick: go(showCode) }, 'Show QR code'),
-      h('button', { type: 'button', onclick: go(openBread) }, 'Edit name, price or cost'),
+      h('button', { type: 'button', onclick: go(openBread) }, 'Edit name or prices'),
       h('button', {
         type: 'button',
         onclick: async () => {
@@ -69,7 +69,7 @@ export function openBread(bread) {
     body: [
       field('Name', { name: 'name', value: bread?.name }),
       field('Selling price for one piece', { name: 'price', inputmode: 'decimal', value: bread && toInput(bread.price) }),
-      field('Cost to make one piece', { name: 'cost', inputmode: 'decimal', value: bread && toInput(bread.cost) }, 'Cost of the whole batch divided by the pieces it makes.'),
+      field('Wholesale price for one piece', { name: 'cost', inputmode: 'decimal', value: bread && toInput(bread.cost) }, 'Your profit is the selling price minus this.'),
     ],
     save: ({ name, price, cost }) => record('product', {
       productId: bread?.id ?? crypto.randomUUID(), name: name.trim(),

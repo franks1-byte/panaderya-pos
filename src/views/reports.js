@@ -49,7 +49,7 @@ export function reportsView(render) {
     h('div.figures', {},
       h('section.card', {}, h('h3', {}, 'Income'), h('dl', {},
         line('Sales', sum.sales),
-        line('Cost of bread sold', -sum.cost),
+        line('Wholesale cost', -sum.cost),
         line('Unsold or spoiled', -sum.spoiled),
         line('Expenses', -sum.expenses))),
       h('section.card', {}, h('h3', {}, 'Money in and out'), h('dl', {},
@@ -91,7 +91,7 @@ function addExpense() {
   openForm({
     title: 'Add expense', action: 'Save expense', done: 'Expense saved.',
     body: [
-      h('p.hint', {}, 'For rent, LPG, electricity and wages. Leave out ingredients already counted in the cost of each bread.'),
+      h('p.hint', {}, 'For rent, LPG, electricity and wages. Leave out ingredients already counted in the wholesale price.'),
       field('What for', { name: 'note' }),
       field('Amount', { name: 'amount', inputmode: 'decimal' }),
       choice('Paid with', 'method', [['cash', 'Cash'], ['gcash', 'GCash']], 'cash'),

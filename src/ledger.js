@@ -80,7 +80,7 @@ export function validate(events, event) {
     case 'product': {
       if (!event.name.trim()) return 'Enter the name of the bread.';
       if (!isAmount(event.price) || event.price === 0) return 'Enter a selling price above zero.';
-      if (!isAmount(event.cost)) return 'Enter what one piece costs to make.';
+      if (!isAmount(event.cost)) return 'Enter the wholesale price for one piece.';
       const taken = [...products.values()].some(
         (p) => p.id !== event.productId && sameName(p.name, event.name));
       return taken ? `${event.name.trim()} is already on the list.` : null;
