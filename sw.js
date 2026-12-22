@@ -1,7 +1,7 @@
 // Keeps a copy of the app on the phone so it opens without internet.
 // Online: always fetch the newest file and refresh the copy.
 // Offline: use the copy. Records are never kept here, only the app itself.
-const CACHE = 'panaderya-v7';
+const CACHE = 'panaderya-v8';
 const FILES = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'fonts/hanken-latin.woff2', 'fonts/hanken-latin-ext.woff2',
@@ -13,7 +13,7 @@ const FILES = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES.map((file) => new Request(file, { cache: 'reload' })))));
   self.skipWaiting();
 });
 
@@ -29,7 +29,9 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
   event.respondWith(
-    fetch(request)
+    // Ask the server every time. GitHub Pages lets browsers reuse files for ten
+    // minutes, which would keep showing the old app after an update.
+    fetch(request, { cache: 'no-cache' })
       .then((response) => {
         if (response.ok) {
           const copy = response.clone();

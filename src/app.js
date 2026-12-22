@@ -68,4 +68,16 @@ async function start() {
 }
 start();
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((app) => {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) app.update().catch(() => {});
+    });
+  }).catch(() => {}); // the app also works without it
+  // Open the new version when it is ready, but never in the middle of a sale.
+  const updating = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    const busy = document.querySelector('dialog, .demo, .order:not(.none)');
+    if (updating && !busy) location.reload();
+  });
+}
